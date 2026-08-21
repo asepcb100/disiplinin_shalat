@@ -310,6 +310,18 @@
                     </a>
                     @endif
 
+                    @if($stats['isPembinaEkskul'] ?? false)
+                    <a href="{{ route('pembina.ekskul.mine') }}" class="flex flex-col items-center gap-2 group">
+                        <div class="w-14 h-14 rounded-full bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-600 shadow-sm group-hover:scale-105 transition-transform relative">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                            @if(($stats['myEkskulTodaySessions'] ?? 0) > 0)
+                                <span class="absolute -top-1 -right-1 w-5 h-5 bg-teal-500 text-white text-[9px] font-black rounded-full flex items-center justify-center">{{ $stats['myEkskulTodaySessions'] }}</span>
+                            @endif
+                        </div>
+                        <span class="text-[10px] font-extrabold text-slate-600 text-center leading-tight">Ekskul<br>Saya</span>
+                    </a>
+                    @endif
+
                     <a href="{{ route('teacher.my-schedule') }}" class="flex flex-col items-center gap-2 group">
                         <div class="w-14 h-14 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shadow-sm group-hover:scale-105 transition-transform">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
