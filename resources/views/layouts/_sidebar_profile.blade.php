@@ -19,7 +19,7 @@
             <h4 class="text-white text-[11px] font-black truncate leading-tight group-hover:text-emerald-100 transition-colors">
                 {{ strtoupper(Auth::user()->name ?? 'ADMINISTRATOR') }}</h4>
             <p class="text-emerald-100 text-[9px] font-bold truncate">
-                {{ strtoupper(optional(Auth::user()->roleModel)->display_name ?? (optional(Auth::user()->roleModel)->name ?? 'ADMINISTRATOR')) }}
+                {{ strtoupper(optional(optional(Auth::user())->roleModel)->display_name ?? (optional(optional(Auth::user())->roleModel)->name ?? 'ADMINISTRATOR')) }}
             </p>
         </div>
     </a>

@@ -267,6 +267,7 @@
             </main>
 
             <!-- Bottom Navigation Bar (Mobile Only) -->
+            @auth
             @php
                 $bn = auth()->user();
                 $bnIsAdmin = $bn->hasRole('admin');
@@ -333,6 +334,7 @@
                     @endforeach
                 </div>
             </div>
+            @endauth
 
         </div>
 
