@@ -53,7 +53,7 @@
 
                     <div class="space-y-3 mb-6">
                         <div>
-                            <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">NIP / ID Pegawai</label>
+                            <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">NIP</label>
                             <input type="text" name="employee_number" value="{{ old('employee_number') }}" class="w-full bg-gray-50 border-transparent rounded-xl px-4 py-3 text-sm font-bold text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all placeholder-gray-400" placeholder="Opsional">
                             @error('employee_number') <p class="text-xs text-red-500 mt-1 font-bold">{{ $message }}</p> @enderror
                         </div>

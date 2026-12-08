@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\AcademicYear;
+use App\Models\AcademicPeriod;
 use App\Models\Extracurricular;
 use App\Models\Role;
 use App\Models\Teacher;
@@ -14,13 +14,15 @@ class ExtracurricularRequestTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected $academicPeriod;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->adminRole = Role::create(['name' => 'admin']);
         $this->admin = User::factory()->create(['role_id' => $this->adminRole->id, 'role' => 'admin']);
-        $this->academicYear = AcademicYear::factory()->create(['is_active' => true]);
+        $this->academicPeriod = AcademicPeriod::factory()->current()->create();
     }
 
     public function test_store_rejects_title_case_schedule_day()
@@ -51,7 +53,7 @@ class ExtracurricularRequestTest extends TestCase
         $this->assertDatabaseHas('extracurriculars', [
             'name' => 'Pramuka',
             'schedule_day' => 'senin',
-            'academic_year_id' => $this->academicYear->id,
+            'academic_period_id' => $this->academicPeriod->id,
         ]);
     }
 
@@ -103,7 +105,7 @@ class ExtracurricularRequestTest extends TestCase
         $extracurricular = Extracurricular::create([
             'code' => 'EKS-005',
             'name' => 'Tari',
-            'academic_year_id' => $this->academicYear->id,
+            'academic_period_id' => $this->academicPeriod->id,
         ]);
 
         $response = $this->actingAs($this->admin)->put(route('extracurriculars.update', $extracurricular), [

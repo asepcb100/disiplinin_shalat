@@ -125,55 +125,145 @@
                     </div>
 
                     <div class="pt-4 flex flex-col gap-3">
-                        <!-- Foto Siswa -->
+                        <!-- Foto Siswa (Dropzone dengan Preview) -->
                         <div x-data="{ 
                             previewUrl: '{{ $student->photo_path ? asset('storage/' . $student->photo_path) : '' }}', 
                             removePhotoFlag: 0,
+                            isDragging: false,
+                            fileName: '{{ $student->photo_path ? basename($student->photo_path) : '' }}',
+                            fileSize: '',
+                            isExisting: {{ $student->photo_path ? 'true' : 'false' }},
+
                             fileChosen(event) { 
                                 const file = event.target.files[0]; 
-                                if(file) { 
-                                    this.previewUrl = URL.createObjectURL(file); 
-                                    this.removePhotoFlag = 0;
-                                } 
-                            }, 
+                                this.loadFile(file);
+                            },
+                            handleDrop(event) {
+                                this.isDragging = false;
+                                if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0]) {
+                                    const file = event.dataTransfer.files[0];
+                                    if (file.type.startsWith('image/')) {
+                                        const dt = new DataTransfer();
+                                        dt.items.add(file);
+                                        this.$refs.photoInput.files = dt.files;
+                                        this.loadFile(file);
+                                    }
+                                }
+                            },
+                            loadFile(file) {
+                                if (!file) return;
+                                this.fileName = file.name;
+                                this.fileSize = (file.size / 1024).toFixed(1) + ' KB';
+                                this.previewUrl = URL.createObjectURL(file);
+                                this.removePhotoFlag = 0;
+                                this.isExisting = false;
+                            },
                             removePhoto() { 
-                                this.previewUrl = null; 
-                                $refs.photoInput.value = ''; 
+                                this.previewUrl = ''; 
+                                this.fileName = '';
+                                this.fileSize = '';
+                                this.isExisting = false;
+                                this.$refs.photoInput.value = ''; 
                                 this.removePhotoFlag = 1;
                             } 
-                        }">
-                            <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Foto Siswa (Untuk Kartu)</label>
+                        }" class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider">
+                                    Foto Siswa (Untuk Kartu)
+                                </label>
+                                <span class="text-[11px] font-bold text-gray-400">Rasio 3:4 disarankan</span>
+                            </div>
                             
                             <input type="hidden" name="remove_photo" :value="removePhotoFlag">
+                            <input type="file" name="photo" accept="image/*" x-ref="photoInput" @change="fileChosen($event)" class="hidden">
 
-                            <div class="flex items-start gap-4">
-                                <!-- Preview Box -->
-                                <div class="relative shrink-0 w-24 h-32 bg-gray-100 rounded-xl border border-gray-200 overflow-hidden flex flex-col items-center justify-center">
-                                    <template x-if="previewUrl">
-                                        <img :src="previewUrl" class="w-full h-full object-cover">
-                                    </template>
-                                    <template x-if="!previewUrl">
-                                        <div class="text-gray-400 flex flex-col items-center">
-                                            <svg class="w-8 h-8 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                                            <span class="text-[9px] font-bold uppercase tracking-wider">Preview</span>
+                            <!-- Dropzone Box -->
+                            <div 
+                                @dragover.prevent="isDragging = true" 
+                                @dragleave.prevent="isDragging = false" 
+                                @drop.prevent="handleDrop($event)"
+                                class="relative border-2 border-dashed rounded-3xl transition-all duration-200 overflow-hidden"
+                                :class="isDragging ? 'border-orange-500 bg-orange-50/70 scale-[0.99]' : (previewUrl ? 'border-gray-200 bg-white hover:border-orange-300' : 'border-gray-200 bg-gray-50/50 hover:bg-orange-50/30 hover:border-orange-300')">
+
+                                <!-- State 1: Dropzone Kosong / Belum Ada Foto -->
+                                <div x-show="!previewUrl" @click="$refs.photoInput.click()" class="p-8 sm:p-10 flex flex-col items-center justify-center text-center cursor-pointer group">
+                                    <div class="w-16 h-16 rounded-2xl bg-orange-100/80 group-hover:bg-orange-100 flex items-center justify-center text-orange-600 mb-3.5 shadow-sm group-hover:scale-105 transition-all">
+                                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                        </svg>
+                                    </div>
+                                    <p class="text-sm font-black text-gray-800">
+                                        Tarik &amp; Lepas Foto Siswa ke Sini
+                                    </p>
+                                    <p class="text-xs text-gray-500 font-medium mt-1">
+                                        atau <span class="text-orange-600 font-bold underline decoration-orange-300 underline-offset-2">pilih file dari perangkat</span>
+                                    </p>
+                                    <div class="flex items-center gap-2 mt-4 text-[11px] font-bold text-gray-400 bg-white px-3 py-1.5 rounded-full border border-gray-100 shadow-2xs">
+                                        <span>JPG, PNG, WEBP</span>
+                                        <span>•</span>
+                                        <span>Maksimal 2 MB</span>
+                                    </div>
+                                </div>
+
+                                <!-- State 2: Preview Foto (Foto Lama atau Foto Baru) -->
+                                <div x-show="previewUrl" style="display: none;" class="p-5 sm:p-6 bg-gradient-to-b from-gray-50/70 to-white">
+                                    <div class="flex flex-col sm:flex-row items-center gap-5">
+                                        <!-- Preview Card 3:4 -->
+                                        <div class="relative group/img shrink-0">
+                                            <div class="w-28 h-36 sm:w-32 sm:h-40 rounded-2xl overflow-hidden border-2 border-white shadow-md bg-gray-100 ring-1 ring-gray-200">
+                                                <img :src="previewUrl" alt="Preview Foto Siswa" class="w-full h-full object-cover">
+                                            </div>
+                                            <div class="absolute -top-2 -right-2">
+                                                <span x-show="!isExisting" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-white shadow-sm">
+                                                    Baru
+                                                </span>
+                                                <span x-show="isExisting" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-500 text-white shadow-sm">
+                                                    Tersimpan
+                                                </span>
+                                            </div>
                                         </div>
-                                    </template>
+
+                                        <!-- Detail File & Aksi -->
+                                        <div class="flex-1 text-center sm:text-left min-w-0">
+                                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 text-xs font-black mb-2">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                                </svg>
+                                                <span x-text="isExisting ? 'Foto Terpasang Saat Ini' : 'Foto Baru Siap Disimpan'"></span>
+                                            </div>
+                                            
+                                            <h4 class="text-sm font-black text-gray-900 truncate" x-text="fileName || 'foto-siswa.jpg'"></h4>
+                                            <p class="text-xs text-gray-400 font-bold mt-0.5" x-text="fileSize ? ('Ukuran: ' + fileSize) : 'Foto Profil Siswa Aktif'"></p>
+
+                                            <p class="text-[11px] text-gray-400 font-medium mt-2">
+                                                Anda dapat menarik foto lain langsung ke kotak ini untuk menggantinya.
+                                            </p>
+
+                                            <!-- Tombol Kontrol -->
+                                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 mt-4">
+                                                <button type="button" @click="$refs.photoInput.click()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-500 text-white text-xs font-bold hover:bg-orange-600 shadow-sm shadow-orange-500/20 transition-colors">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                                                    </svg>
+                                                    Ganti Foto
+                                                </button>
+                                                
+                                                <button type="button" @click="removePhoto()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 text-xs font-bold transition-colors">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                                    </svg>
+                                                    Hapus Foto
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
 
-                                <div class="flex-1">
-                                    <input type="file" name="photo" accept="image/*" x-ref="photoInput" @change="fileChosen" class="w-full bg-gray-50 border-transparent rounded-2xl px-4 py-3.5 text-sm font-bold text-gray-900 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all @error('photo') border-red-300 focus:border-red-500 focus:ring-red-200 @enderror">
-                                    
-                                    <button type="button" x-show="previewUrl" @click="removePhoto" style="display: none;" class="mt-2 text-xs font-bold text-red-500 hover:text-red-600 flex items-center gap-1 bg-red-50 px-3 py-1.5 rounded-lg transition-colors w-max">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                        Hapus Foto
-                                    </button>
-
-                                    <p class="mt-2 text-xs text-gray-500">Opsional. Format gambar: JPG/PNG, Maksimal 2MB. Disarankan pas foto 3x4.</p>
-                                    @error('photo')
-                                        <p class="mt-1.5 text-xs font-bold text-red-500">{{ $message }}</p>
-                                    @enderror
-                                </div>
                             </div>
+
+                            @error('photo')
+                                <p class="mt-1.5 text-xs font-bold text-red-500">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <button type="submit" class="w-full bg-orange-500 text-white rounded-2xl py-4 text-sm font-black shadow-lg shadow-orange-500/30 hover:bg-orange-600 transition-colors mt-2">

@@ -2,25 +2,29 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
+use App\Models\AcademicPeriod;
 use App\Models\Extracurricular;
-use App\Models\Teacher;
-use App\Models\Student;
-use App\Models\AcademicYear;
 use App\Models\Role;
+use App\Models\Student;
+use App\Models\Teacher;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 class ExtracurricularSeeder extends Seeder
 {
     public function run(): void
     {
-        $academicYear = AcademicYear::where('is_active', true)->first();
-        if (!$academicYear) return;
+        $period = AcademicPeriod::current();
+        if (! $period) {
+            return;
+        }
 
         $pembinaEkskulRole = Role::where('name', 'pembina_ekskul')->first();
 
         $teachers = Teacher::inRandomOrder()->take(2)->get();
-        if ($teachers->isEmpty()) return;
+        if ($teachers->isEmpty()) {
+            return;
+        }
 
         $ekskuls = [
             [
@@ -48,7 +52,7 @@ class ExtracurricularSeeder extends Seeder
 
             if ($pembinaEkskulRole && $teacher->user) {
                 // Attach role to user if not already attached
-                if (!$teacher->user->roles()->where('role_id', $pembinaEkskulRole->id)->exists()) {
+                if (! $teacher->user->roles()->where('role_id', $pembinaEkskulRole->id)->exists()) {
                     $teacher->user->roles()->attach($pembinaEkskulRole->id, [
                         'id' => Str::uuid(),
                         'created_at' => now(),
@@ -60,7 +64,7 @@ class ExtracurricularSeeder extends Seeder
             $extracurricular = Extracurricular::create(array_merge($ekskul, [
                 'id' => Str::uuid(),
                 'coach_teacher_id' => $teacher->id,
-                'academic_year_id' => $academicYear->id,
+                'academic_period_id' => $period->id,
                 'is_active' => true,
             ]));
 
@@ -69,7 +73,7 @@ class ExtracurricularSeeder extends Seeder
             foreach ($students as $student) {
                 $extracurricular->students()->attach($student->id, [
                     'id' => Str::uuid(),
-                    'academic_year_id' => $academicYear->id,
+                    'academic_period_id' => $period->id,
                     'joined_date' => now(),
                     'status' => 'aktif',
                 ]);

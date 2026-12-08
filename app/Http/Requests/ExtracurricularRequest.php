@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Extracurricular;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ExtracurricularRequest extends FormRequest
@@ -31,10 +32,10 @@ class ExtracurricularRequest extends FormRequest
     protected function prepareForValidation()
     {
         if (! $this->route('extracurricular') && ! $this->code) {
-            $last = \App\Models\Extracurricular::orderBy('created_at', 'desc')->first();
+            $last = Extracurricular::orderBy('created_at', 'desc')->first();
             $nextNumber = $last ? intval(substr($last->code, -3)) + 1 : 1;
             $this->merge([
-                'code' => 'EKS-' . str_pad($nextNumber, 3, '0', STR_PAD_LEFT),
+                'code' => 'EKS-'.str_pad($nextNumber, 3, '0', STR_PAD_LEFT),
             ]);
         }
     }

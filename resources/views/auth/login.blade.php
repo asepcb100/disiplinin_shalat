@@ -15,8 +15,7 @@
                 @endphp
 
                 {{-- School Identity Card --}}
-                <div class="mb-6 bg-white rounded-2xl shadow-[0_1px_3px_rgba(16,24,40,0.06),0_10px_30px_rgba(16,24,40,0.05)] p-4 flex items-center gap-4">
-                    <div class="shrink-0">
+                <div class="mb-6 bg-white rounded-2xl shadow-[0_1px_3px_rgba(16,24,40,0.06),0_10px_30px_rgba(16,24,40,0.05)] p-4 flex items-center gap-4">                    <div class="shrink-0">
                         @if($hasLogo)
                             <img src="{{ asset($schoolProfile->logo_path) }}" class="w-14 h-14 object-contain" alt="Logo">
                         @else
@@ -39,6 +38,8 @@
                         </p>
                     </div>
                 </div>
+
+                <x-academic-year-badge :active-period="$activePeriod ?? null" accent="orange" />
 
                 <div class="mb-7">
                     <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-50 text-orange-600 text-[10px] font-bold uppercase tracking-wide mb-3">

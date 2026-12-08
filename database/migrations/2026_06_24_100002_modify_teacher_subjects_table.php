@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::dropIfExists('teacher_subjects');
-        
+
         Schema::create('teacher_subjects', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('teacher_id')->constrained('teachers')->cascadeOnDelete();

@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AcademicYear;
-use App\Models\Teacher;
+use App\Models\AcademicPeriod;
+use App\Models\ScheduleEntry;
 use App\Models\TeacherSubject;
-use Illuminate\Http\Request;
+use App\Models\TimeSlot;
 
 class TeacherPanelController extends Controller
 {
@@ -18,17 +18,19 @@ class TeacherPanelController extends Controller
             return redirect()->route('dashboard')->with('error', 'Akun tidak terkait dengan data guru.');
         }
 
-        $activeYear = AcademicYear::where('is_active', true)->first();
-        if (! $activeYear) {
-            return redirect()->route('dashboard')->with('error', 'Tidak ada tahun ajaran aktif.');
+        $activePeriod = AcademicPeriod::current();
+        if (! $activePeriod) {
+            return redirect()->route('dashboard')->with('error', 'Tidak ada periode akademik aktif.');
         }
+
+        $activeYear = $activePeriod->academicYear;
 
         $dayMapReverse = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday'];
         $days = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu'];
-        $timeSlots = \App\Models\TimeSlot::orderBy('sequence')->orderBy('start_time')->get();
+        $timeSlots = TimeSlot::orderBy('sequence')->orderBy('start_time')->get();
 
-        $entries = \App\Models\ScheduleEntry::with(['subject', 'room', 'schedule.classRoom'])
-            ->whereHas('schedule', fn($q) => $q->where('academic_year_id', $activeYear->id))
+        $entries = ScheduleEntry::with(['subject', 'room', 'schedule.classRoom'])
+            ->whereHas('schedule', fn ($q) => $q->where('academic_period_id', $activePeriod->id))
             ->where('teacher_id', $teacher->id)
             ->get();
 
@@ -37,7 +39,7 @@ class TeacherPanelController extends Controller
             $grid[$entry->day_of_week][$entry->time_slot_id][] = $entry;
         }
 
-        return view('teacher.my-schedule', compact('teacher', 'activeYear', 'days', 'timeSlots', 'grid'));
+        return view('teacher.my-schedule', compact('teacher', 'activePeriod', 'activeYear', 'days', 'timeSlots', 'grid'));
     }
 
     public function mySubjects()
@@ -49,22 +51,23 @@ class TeacherPanelController extends Controller
             return redirect()->route('dashboard')->with('error', 'Akun tidak terkait dengan data guru.');
         }
 
-        $activeYear = AcademicYear::where('is_active', true)->first();
+        $activePeriod = AcademicPeriod::current();
+        $activeYear = $activePeriod?->academicYear;
 
         $subjects = TeacherSubject::with(['subject', 'classRoom'])
             ->where('teacher_id', $teacher->id)
-            ->when($activeYear, fn($q) => $q->whereHas('classRoom', fn($cq) => $cq->where('academic_year_id', $activeYear->id)))
+            ->when($activePeriod, fn ($q) => $q->whereHas('classRoom', fn ($cq) => $cq->where('academic_period_id', $activePeriod->id)))
             ->orderBy('subject_id')
             ->get()
             ->groupBy('subject_id')
-            ->map(fn($loads) => [
+            ->map(fn ($loads) => [
                 'subject' => $loads->first()->subject,
                 'classes' => $loads->pluck('classRoom')->filter(),
                 'hours' => $loads->sum('hours'),
             ])
             ->values();
 
-        return view('teacher.my-subjects', compact('teacher', 'subjects', 'activeYear'));
+        return view('teacher.my-subjects', compact('teacher', 'subjects', 'activePeriod', 'activeYear'));
     }
 
     public function lainnya()

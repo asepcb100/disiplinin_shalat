@@ -37,9 +37,10 @@ class UpdateSchoolProfileRequest extends FormRequest
             'principal_name' => 'nullable|string|max:150',
             'principal_nip' => 'nullable|string|max:30',
             'card_template' => 'nullable|integer|in:1,2,3',
-            
+
             // Image uploads
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'image_background' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'school_stamp' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'principal_signature' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ];

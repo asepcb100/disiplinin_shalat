@@ -11,6 +11,7 @@ class Role extends Model
     use HasFactory, HasUuids;
 
     public $incrementing = false;
+
     protected $keyType = 'string';
 
     protected $fillable = ['id', 'name', 'display_name'];
@@ -18,6 +19,7 @@ class Role extends Model
     public function users()
     {
         return $this->belongsToMany(User::class, 'role_user')
+            ->using(RoleUser::class)
             ->withTimestamps();
     }
 }

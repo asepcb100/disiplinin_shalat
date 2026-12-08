@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AcademicYear;
+use App\Models\AcademicPeriod;
 use App\Models\Extracurricular;
 use App\Models\ExtracurricularAttendance;
 use App\Models\ExtracurricularSession;
@@ -16,7 +16,7 @@ class PembinaEkskulController extends Controller
     {
         $user = auth()->user();
         $teacher = $user->teacher;
-        $activeAcademic = AcademicYear::where('is_active', true)->first();
+        $activePeriod = AcademicPeriod::current();
 
         $extracurriculars = collect();
         $ekskulData = collect();
@@ -25,7 +25,7 @@ class PembinaEkskulController extends Controller
             $extracurriculars = Extracurricular::with(['students', 'sessions', 'coach.user'])
                 ->where('coach_teacher_id', $teacher->id)
                 ->where('is_active', true)
-                ->when($activeAcademic, fn ($q) => $q->where('academic_year_id', $activeAcademic->id))
+                ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
                 ->get();
 
             $ekskulData = $extracurriculars->map(function ($ekskul) {
@@ -64,7 +64,10 @@ class PembinaEkskulController extends Controller
             });
         }
 
-        return view('ekskul.my-ekskul', compact('extracurriculars', 'ekskulData', 'activeAcademic'));
+        return view('ekskul.my-ekskul', compact('extracurriculars', 'ekskulData', 'activePeriod') + [
+            // Blade still reads $activeAcademic; converted in the view pass.
+            'activeAcademic' => $activePeriod?->academicYear,
+        ]);
     }
 
     public function show(Extracurricular $extracurricular)
@@ -76,18 +79,18 @@ class PembinaEkskulController extends Controller
             abort(403, 'Anda bukan pembina ekskul ini.');
         }
 
-        $activeAcademic = AcademicYear::where('is_active', true)->first();
+        $activePeriod = AcademicPeriod::current();
 
-        $extracurricular->load(['coach.user', 'academicYear', 'students' => function ($q) use ($activeAcademic) {
+        $extracurricular->load(['coach.user', 'academicPeriod.academicYear', 'students' => function ($q) use ($activePeriod) {
             $q->with('classRoom')
-                ->when($activeAcademic, fn ($q) => $q->where('student_extracurriculars.academic_year_id', $activeAcademic->id))
+                ->when($activePeriod, fn ($q) => $q->where('student_extracurriculars.academic_period_id', $activePeriod->id))
                 ->orderBy('full_name', 'asc');
         }]);
 
         $students = Student::with('classRoom')
-            ->whereDoesntHave('extracurriculars', function ($q) use ($extracurricular, $activeAcademic) {
+            ->whereDoesntHave('extracurriculars', function ($q) use ($extracurricular, $activePeriod) {
                 $q->where('extracurricular_id', $extracurricular->id)
-                    ->when($activeAcademic, fn ($q) => $q->where('student_extracurriculars.academic_year_id', $activeAcademic->id));
+                    ->when($activePeriod, fn ($q) => $q->where('student_extracurriculars.academic_period_id', $activePeriod->id));
             })
             ->orderBy('full_name', 'asc')
             ->get();
@@ -97,7 +100,10 @@ class PembinaEkskulController extends Controller
             ->orderByDesc('date')
             ->get();
 
-        return view('ekskul.show', compact('extracurricular', 'students', 'sessions', 'activeAcademic'));
+        return view('ekskul.show', compact('extracurricular', 'students', 'sessions', 'activePeriod') + [
+            // Blade still reads $activeAcademic; converted in the view pass.
+            'activeAcademic' => $activePeriod?->academicYear,
+        ]);
     }
 
     public function enroll(Request $request, Extracurricular $extracurricular)
@@ -114,14 +120,14 @@ class PembinaEkskulController extends Controller
             'student_ids.*' => 'exists:students,id',
         ]);
 
-        $activeAcademic = AcademicYear::where('is_active', true)->first();
-        if (! $activeAcademic) {
+        $activePeriod = AcademicPeriod::current();
+        if (! $activePeriod) {
             return back()->with('error', 'Tidak ada tahun ajaran aktif.');
         }
 
         if ($extracurricular->quota) {
             $currentCount = $extracurricular->students()
-                ->where('student_extracurriculars.academic_year_id', $activeAcademic->id)
+                ->where('student_extracurriculars.academic_period_id', $activePeriod->id)
                 ->count();
             $newCount = count($request->student_ids);
             if ($currentCount + $newCount > $extracurricular->quota) {
@@ -132,7 +138,7 @@ class PembinaEkskulController extends Controller
         foreach ($request->student_ids as $studentId) {
             $extracurricular->students()->attach($studentId, [
                 'id' => Str::uuid(),
-                'academic_year_id' => $activeAcademic->id,
+                'academic_period_id' => $activePeriod->id,
                 'joined_date' => now()->toDateString(),
                 'status' => 'aktif',
             ]);
@@ -150,9 +156,12 @@ class PembinaEkskulController extends Controller
             abort(403, 'Anda bukan pembina ekskul ini.');
         }
 
-        $activeAcademic = AcademicYear::where('is_active', true)->first();
+        $activePeriod = AcademicPeriod::current();
+        if (! $activePeriod) {
+            return back()->with('error', 'Tidak ada tahun ajaran aktif.');
+        }
 
-        $extracurricular->students()->detach($student->id);
+        $extracurricular->students()->wherePivot('academic_period_id', $activePeriod->id)->detach($student->id);
 
         return back()->with('success', 'Peserta berhasil dikeluarkan dari ekskul.');
     }
@@ -166,7 +175,7 @@ class PembinaEkskulController extends Controller
             abort(403, 'Anda bukan pembina ekskul ini.');
         }
 
-        $activeAcademic = AcademicYear::where('is_active', true)->first();
+        $activePeriod = AcademicPeriod::current();
 
         $sessions = $extracurricular->sessions()
             ->with(['attendances'])
@@ -175,13 +184,16 @@ class PembinaEkskulController extends Controller
 
         $students = $extracurricular->students()
             ->with('classRoom')
-            ->when($activeAcademic, fn ($q) => $q->where('student_extracurriculars.academic_year_id', $activeAcademic->id))
+            ->when($activePeriod, fn ($q) => $q->where('student_extracurriculars.academic_period_id', $activePeriod->id))
             ->orderBy('full_name')
             ->get();
 
         $todaySession = $sessions->firstWhere('date', now()->toDateString());
 
-        return view('ekskul.presensi', compact('extracurricular', 'sessions', 'students', 'todaySession', 'activeAcademic'));
+        return view('ekskul.presensi', compact('extracurricular', 'sessions', 'students', 'todaySession', 'activePeriod') + [
+            // Blade still reads $activeAcademic; converted in the view pass.
+            'activeAcademic' => $activePeriod?->academicYear,
+        ]);
     }
 
     public function storeSession(Request $request, Extracurricular $extracurricular)

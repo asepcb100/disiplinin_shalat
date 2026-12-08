@@ -16,7 +16,7 @@
     </style>
     @endpush
 
-    <div class="p-2.5 w-full" x-data="liveMaps({{ Js::from($initial) }})">
+    <div class="p-2.5 sm:px-6 sm:py-5 w-full max-w-7xl mx-auto" x-data="liveMaps({{ Js::from($initial) }})">
 
         {{-- ════ HEADER ════ --}}
         <div class="flex items-center justify-between mb-5">

@@ -26,6 +26,8 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            'avatar' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_avatar' => ['nullable', 'boolean'],
             'employee_number' => ['nullable', 'string', 'max:255'],
             'specialization' => ['nullable', 'string', 'max:255'],
             'max_hours_per_week' => ['nullable', 'integer', 'min:0', 'max:80'],
@@ -36,6 +38,16 @@ class ProfileUpdateRequest extends FormRequest
             'gender' => ['nullable', 'in:male,female'],
             'parent_name' => ['nullable', 'string', 'max:255'],
             'parent_phone' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'avatar.uploaded' => 'Foto gagal diupload. Ukuran file mungkin terlalu besar atau koneksi terputus.',
+            'avatar.image' => 'File harus berupa gambar.',
+            'avatar.mimes' => 'Format foto harus JPG, PNG, atau WebP.',
+            'avatar.max' => 'Ukuran foto maksimal 2MB.',
         ];
     }
 }

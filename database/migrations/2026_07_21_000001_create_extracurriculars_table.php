@@ -14,7 +14,7 @@ return new class extends Migration
             $table->string('name', 100)->comment('mis. Pramuka, Futsal, PMR, Paskibra');
             $table->foreignUuid('coach_teacher_id')->nullable()->constrained('teachers')->nullOnDelete();
             $table->foreignUuid('academic_year_id')->constrained('academic_years')->cascadeOnDelete();
-            $table->enum('schedule_day', ['senin','selasa','rabu','kamis','jumat','sabtu','minggu'])->nullable();
+            $table->enum('schedule_day', ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'])->nullable();
             $table->time('schedule_time')->nullable();
             $table->string('location', 100)->nullable();
             $table->unsignedSmallInteger('quota')->nullable()->comment('batas maksimal peserta, null = tanpa batas');

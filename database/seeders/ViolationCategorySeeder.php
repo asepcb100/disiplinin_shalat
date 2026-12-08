@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\ViolationCategory;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 class ViolationCategorySeeder extends Seeder

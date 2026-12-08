@@ -2,10 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\AcademicPeriod;
 use App\Models\Student;
+use App\Models\User;
 use App\Models\Violation;
 use App\Models\ViolationCategory;
-use App\Models\User;
 
 class LateViolationService
 {
@@ -32,15 +33,21 @@ class LateViolationService
         }
 
         $admin = User::first();
+        $period = AcademicPeriod::current();
+
+        if (! $period) {
+            return null;
+        }
 
         return Violation::create([
             'student_id' => $student->id,
+            'academic_period_id' => $period->id,
             'violation_category_id' => $category->id,
             'reported_by' => $admin?->id,
             'date' => today()->toDateString(),
             'point_deducted' => $category->point_value,
-            'description' => 'Otomatis: Terlambat ' . $minutesLate . ' menit'
-                . ($sourceNotes ? " ({$sourceNotes})" : ''),
+            'description' => 'Otomatis: Terlambat '.$minutesLate.' menit'
+                .($sourceNotes ? " ({$sourceNotes})" : ''),
             'status' => 'tercatat',
         ]);
     }

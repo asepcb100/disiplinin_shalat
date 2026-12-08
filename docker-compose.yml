@@ -1,0 +1,23 @@
+services:
+  app:
+    image: serversideup/php:8.4-fpm-nginx
+    ports:
+      - "8085:8080"
+    volumes:
+      - .:/var/www/html
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+
+  db:
+    image: mariadb:10.11
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: disiplinin
+    volumes:
+      - db_data:/var/lib/mysql
+
+volumes:
+  db_data:

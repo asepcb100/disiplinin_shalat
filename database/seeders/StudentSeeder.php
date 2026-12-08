@@ -2,10 +2,10 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use App\Models\Student;
 use App\Models\ClassRoom;
+use App\Models\Student;
 use App\Models\User;
+use Illuminate\Database\Seeder;
 
 class StudentSeeder extends Seeder
 {

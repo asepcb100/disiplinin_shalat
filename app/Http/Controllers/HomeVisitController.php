@@ -2,53 +2,34 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClassRoom;
 use App\Models\HomeVisit;
-use App\Models\Student;
 use App\Models\HomeVisitAttachment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class HomeVisitController extends Controller
 {
     public function index(Request $request)
     {
-        $status = $request->query('status');
-        $search = $request->query('search');
-        $startDate = $request->query('start_date');
-        $endDate = $request->query('end_date');
+        $homeVisits = HomeVisit::with(['student.classRoom', 'conductor'])
+            ->latest('planned_date')
+            ->get();
 
-        $query = HomeVisit::with(['student', 'conductor'])->latest('planned_date');
+        $totalVisits = $homeVisits->count();
+        $totalCompleted = $homeVisits->where('status', 'dilaksanakan')->count();
+        $totalPlanned = $homeVisits->where('status', 'direncanakan')->count();
 
-        if ($status) {
-            $query->where('status', $status);
-        }
-
-        if ($startDate && $endDate) {
-            if ($status === 'dilaksanakan') {
-                $query->whereBetween('visit_date', [$startDate, $endDate]);
-            } else {
-                $query->whereBetween('planned_date', [$startDate, $endDate]);
-            }
-        }
-
-        if ($search) {
-            $query->whereHas('student', function ($q) use ($search) {
-                $q->where('full_name', 'like', '%' . $search . '%');
-            });
-        }
-
-        $homeVisits = $query->paginate(15)->withQueryString();
-
-        return view('home_visits.index', compact('homeVisits'));
+        return view('home_visits.index', compact('homeVisits', 'totalVisits', 'totalCompleted', 'totalPlanned'));
     }
 
     public function create()
     {
-        $classes = \App\Models\ClassRoom::with(['students' => function($q) {
+        $classes = ClassRoom::with(['students' => function ($q) {
             $q->orderBy('full_name');
         }])->orderBy('name')->get();
+
         return view('home_visits.create', compact('classes'));
     }
 
@@ -71,10 +52,11 @@ class HomeVisitController extends Controller
 
     public function edit(HomeVisit $homeVisit)
     {
-        $classes = \App\Models\ClassRoom::with(['students' => function($q) {
+        $classes = ClassRoom::with(['students' => function ($q) {
             $q->orderBy('full_name');
         }])->orderBy('name')->get();
         $homeVisit->load(['student', 'attachments']);
+
         return view('home_visits.edit', compact('homeVisit', 'classes'));
     }
 
@@ -131,12 +113,14 @@ class HomeVisitController extends Controller
     public function show(HomeVisit $homeVisit)
     {
         $homeVisit->load(['student', 'conductor', 'attachments', 'sanction', 'violation']);
+
         return view('home_visits.show', compact('homeVisit'));
     }
 
     public function exportPdf(HomeVisit $homeVisit)
     {
         $homeVisit->load(['student', 'conductor']);
+
         return view('home_visits.pdf', compact('homeVisit'));
     }
 
@@ -145,8 +129,9 @@ class HomeVisitController extends Controller
         if ($homeVisit->status === 'dilaksanakan') {
             return redirect()->route('home-visits.index')->with('error', 'Kunjungan rumah yang sudah dilaksanakan tidak dapat dihapus.');
         }
-        
+
         $homeVisit->delete();
+
         return redirect()->route('home-visits.index')->with('success', 'Kunjungan rumah berhasil dihapus.');
     }
 }

@@ -2,12 +2,11 @@
 
 namespace App\Models;
 
+use App\Observers\SanctionObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-
-use Illuminate\Database\Eloquent\Attributes\ObservedBy;
-use App\Observers\SanctionObserver;
 
 #[ObservedBy([SanctionObserver::class])]
 class Sanction extends Model

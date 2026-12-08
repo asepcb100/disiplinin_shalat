@@ -3,15 +3,15 @@
 namespace App\Exports;
 
 use App\Models\Violation;
-use Maatwebsite\Excel\Concerns\FromCollection;
 use Illuminate\Support\Collection;
+use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class ViolationExport implements FromCollection, WithHeadings, WithMapping, WithStyles, ShouldAutoSize
+class ViolationExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMapping, WithStyles
 {
     public function __construct(
         public ?string $startDate = null,
@@ -24,7 +24,7 @@ class ViolationExport implements FromCollection, WithHeadings, WithMapping, With
     {
         $query = Violation::with(['student.classRoom', 'category', 'reporter'])
             ->whereHas('student', function ($q) {
-                $q->when($this->classId, fn($sq) => $sq->where('class_id', $this->classId));
+                $q->when($this->classId, fn ($sq) => $sq->where('class_id', $this->classId));
             });
 
         if ($this->startDate && $this->endDate) {

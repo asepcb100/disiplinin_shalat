@@ -3,15 +3,16 @@
 namespace App\Exports;
 
 use App\Models\ExtracurricularAttendance;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class ExtracurricularAttendanceExport implements FromCollection, WithHeadings, WithMapping, WithStyles, ShouldAutoSize
+class ExtracurricularAttendanceExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMapping, WithStyles
 {
     public function __construct(
         public ?string $startDate = null,
@@ -51,7 +52,7 @@ class ExtracurricularAttendanceExport implements FromCollection, WithHeadings, W
     public function map($attendance): array
     {
         return [
-            $attendance->session?->date ? \Carbon\Carbon::parse($attendance->session->date)->format('d/m/Y') : '-',
+            $attendance->session?->date ? Carbon::parse($attendance->session->date)->format('d/m/Y') : '-',
             $attendance->session?->extracurricular?->name ?? '-',
             $attendance->session?->agenda ?? '-',
             $attendance->student?->nisn ?? '-',

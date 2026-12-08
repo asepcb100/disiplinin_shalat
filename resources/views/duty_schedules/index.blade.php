@@ -1,43 +1,49 @@
 <x-app-layout>
     <div class="p-5 pt-4">
         <!-- Header -->
-        <div class="flex items-center justify-between mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <!-- Back & Title -->
             <div class="flex items-center gap-3">
-                <a href="{{ $isAdmin ? route('master') : route('dashboard') }}" class="w-9 h-9 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-100 text-gray-500 hover:text-purple-600 hover:border-purple-200 transition-colors shrink-0">
+                <a href="{{ $isAdmin ? route('master') : route('dashboard') }}" class="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm text-gray-500 hover:text-purple-600 transition-colors shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                     </svg>
                 </a>
                 <div>
-                    <h2 class="text-xl font-black text-gray-900 tracking-tight leading-none">Piket Guru</h2>
-                    <p class="text-[10px] font-bold text-gray-500 mt-1 uppercase tracking-wider">Jadwal Piket Mingguan</p>
+                    <h2 class="text-xl font-black text-gray-900 tracking-tight">Piket Guru</h2>
+                    <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mt-0.5">
+                        Jadwal Piket Guru Mingguan &bull; {{ $schedules->flatten()->count() }} Guru Terjadwal
+                    </p>
                 </div>
             </div>
             
-            <div class="flex items-center gap-4">
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
                 @if($activeAcademic)
                     <!-- Tahun Ajaran Badge -->
-                    <div class="flex flex-col items-end">
-                        <span class="text-[11px] font-black text-gray-900">TA {{ $activeAcademic->year_label }}</span>
-                        <span class="text-[9px] font-bold text-gray-500 uppercase tracking-wider">Semester {{ $activeAcademic->semester }}</span>
+                    <div class="bg-purple-50 text-purple-700 px-3 py-1.5 rounded-2xl flex items-center gap-2 text-xs font-black">
+                        <span>TA {{ $activeAcademic->year_label }}</span>
+                        <span class="text-purple-300">&bull;</span>
+                        <span class="text-[10px] uppercase">Smstr {{ $activeAcademic->semester }}</span>
                     </div>
                 @endif
                 
                 @if($isAdmin)
-                <a href="{{ route('duty-schedules.create') }}" class="w-9 h-9 bg-purple-600 rounded-full flex items-center justify-center shadow-md shadow-purple-500/30 text-white hover:bg-purple-700 transition-colors shrink-0">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                <a href="{{ route('duty-schedules.create') }}" class="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-2xl text-xs font-black transition-all flex items-center gap-1.5 shadow-lg shadow-purple-500/25">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                    <span>Atur Jadwal Piket</span>
                 </a>
                 @endif
             </div>
         </div>
 
         @if (session('success'))
-            <div class="bg-green-50 text-green-700 p-4 rounded-2xl mb-6 text-sm font-bold border border-green-100 flex items-center gap-3">
-                <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            <div class="bg-emerald-50 text-emerald-800 p-4 rounded-2xl mb-6 text-xs font-bold flex items-center gap-3 shadow-sm">
+                <div class="w-7 h-7 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0 text-emerald-600">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                    </svg>
                 </div>
-                {{ session('success') }}
+                <span>{{ session('success') }}</span>
             </div>
         @endif
 
@@ -61,12 +67,12 @@
 
         <!-- Tabs Pagi / Sore -->
         <div x-data="{ tab: 'pagi' }" class="mb-8">
-            <div class="flex bg-gray-100 rounded-2xl p-1 mb-5">
-                <button @click="tab = 'pagi'" :class="tab === 'pagi' ? 'bg-white text-orange-700 shadow-sm' : 'text-gray-400 hover:text-gray-600'" class="flex-1 py-3 rounded-xl text-sm font-black transition-all duration-200">
-                    Pagi
+            <div class="flex bg-white rounded-2xl p-1 mb-6 shadow-sm border border-slate-100 max-w-sm">
+                <button @click="tab = 'pagi'" :class="tab === 'pagi' ? 'bg-purple-600 text-white shadow-md shadow-purple-500/20' : 'text-gray-500 hover:text-gray-800'" class="flex-1 py-2.5 rounded-xl text-xs font-black transition-all duration-200">
+                    Shift Pagi
                 </button>
-                <button @click="tab = 'sore'" :class="tab === 'sore' ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-400 hover:text-gray-600'" class="flex-1 py-3 rounded-xl text-sm font-black transition-all duration-200">
-                    Sore
+                <button @click="tab = 'sore'" :class="tab === 'sore' ? 'bg-purple-600 text-white shadow-md shadow-purple-500/20' : 'text-gray-500 hover:text-gray-800'" class="flex-1 py-2.5 rounded-xl text-xs font-black transition-all duration-200">
+                    Shift Siang / Sore
                 </button>
             </div>
 
@@ -89,12 +95,12 @@
                             </div>
 
                             <!-- Card -->
-                            <div class="{{ $c['bg'] }} rounded-2xl border {{ $isToday ? $c['border'] . ' shadow-md' : 'border-white/60 shadow-sm' }} overflow-hidden transition-all">
+                            <div class="{{ $c['bg'] }} rounded-3xl border {{ $isToday ? $c['border'] . ' shadow-md ring-2 ring-purple-400/30' : 'border-white/60 shadow-sm' }} overflow-hidden transition-all">
                                 <div class="px-4 py-2.5 flex items-center justify-between {{ $isToday ? $c['headerToday'] : '' }}">
                                     <div class="flex items-center gap-2">
                                         <p class="text-sm font-black text-gray-900">{{ $dayLabels[$day] }}</p>
                                         @if($isToday)
-                                            <span class="inline-block text-[9px] font-black {{ $c['badge'] }} px-1.5 py-0.5 rounded-md">HARI INI</span>
+                                            <span class="inline-block text-[9px] font-black {{ $c['badge'] }} px-2 py-0.5 rounded-lg">HARI INI</span>
                                         @endif
                                     </div>
                                     <span class="text-[10px] font-bold text-gray-400">{{ $daySchedules->count() }} guru</span>
@@ -113,15 +119,15 @@
                                                         <p class="text-[9px] font-bold text-gray-500/70 truncate">{{ $schedule->post }}</p>
                                                     @endif
                                                 </div>
-                                                <div class="flex items-center gap-1 shrink-0">
+                                                <div class="flex items-center gap-1.5 shrink-0">
                                                     @if($isAdmin)
-                                                    <a href="{{ route('duty-schedules.edit', $schedule) }}" class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400/60 hover:text-purple-600 hover:bg-white/60 transition-colors">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                                    <a href="{{ route('duty-schedules.edit', $schedule) }}" class="w-8 h-8 rounded-xl bg-white/70 flex items-center justify-center text-gray-400 hover:text-purple-600 hover:bg-white shadow-xs transition-colors" title="Edit">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                                                     </a>
                                                     @endif
                                                     @if($isToday)
-                                                        <a href="{{ route('duty-schedules.absen', $schedule) }}" class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400/60 hover:text-emerald-600 hover:bg-white/60 transition-colors" title="Absen">
-                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                        <a href="{{ route('duty-schedules.absen', $schedule) }}" class="w-8 h-8 rounded-xl bg-white/70 flex items-center justify-center text-gray-400 hover:text-emerald-600 hover:bg-white shadow-xs transition-colors" title="Absen">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                                         </a>
                                                     @endif
                                                 </div>
@@ -158,12 +164,12 @@
                             </div>
 
                             <!-- Card -->
-                            <div class="{{ $c['bg'] }} rounded-2xl border {{ $isToday ? $c['border'] . ' shadow-md' : 'border-white/60 shadow-sm' }} overflow-hidden transition-all">
+                            <div class="{{ $c['bg'] }} rounded-3xl border {{ $isToday ? $c['border'] . ' shadow-md ring-2 ring-purple-400/30' : 'border-white/60 shadow-sm' }} overflow-hidden transition-all">
                                 <div class="px-4 py-2.5 flex items-center justify-between {{ $isToday ? $c['headerToday'] : '' }}">
                                     <div class="flex items-center gap-2">
                                         <p class="text-sm font-black text-gray-900">{{ $dayLabels[$day] }}</p>
                                         @if($isToday)
-                                            <span class="inline-block text-[9px] font-black {{ $c['badge'] }} px-1.5 py-0.5 rounded-md">HARI INI</span>
+                                            <span class="inline-block text-[9px] font-black {{ $c['badge'] }} px-2 py-0.5 rounded-lg">HARI INI</span>
                                         @endif
                                     </div>
                                     <span class="text-[10px] font-bold text-gray-400">{{ $daySchedules->count() }} guru</span>
@@ -182,15 +188,15 @@
                                                         <p class="text-[9px] font-bold text-gray-500/70 truncate">{{ $schedule->post }}</p>
                                                     @endif
                                                 </div>
-                                                <div class="flex items-center gap-1 shrink-0">
+                                                <div class="flex items-center gap-1.5 shrink-0">
                                                     @if($isAdmin)
-                                                    <a href="{{ route('duty-schedules.edit', $schedule) }}" class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400/60 hover:text-purple-600 hover:bg-white/60 transition-colors">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                                    <a href="{{ route('duty-schedules.edit', $schedule) }}" class="w-8 h-8 rounded-xl bg-white/70 flex items-center justify-center text-gray-400 hover:text-purple-600 hover:bg-white shadow-xs transition-colors" title="Edit">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                                                     </a>
                                                     @endif
                                                     @if($isToday)
-                                                        <a href="{{ route('duty-schedules.absen', $schedule) }}" class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400/60 hover:text-emerald-600 hover:bg-white/60 transition-colors" title="Absen">
-                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                        <a href="{{ route('duty-schedules.absen', $schedule) }}" class="w-8 h-8 rounded-xl bg-white/70 flex items-center justify-center text-gray-400 hover:text-emerald-600 hover:bg-white shadow-xs transition-colors" title="Absen">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                                         </a>
                                                     @endif
                                                 </div>

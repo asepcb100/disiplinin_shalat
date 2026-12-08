@@ -86,4 +86,82 @@ class RoleCrudTest extends TestCase
             'display_name' => 'Pengajar',
         ]);
     }
+
+    public function test_admin_cannot_delete_core_admin_role(): void
+    {
+        $adminRole = Role::create([
+            'id' => Str::uuid(),
+            'name' => 'admin',
+            'display_name' => 'Administrator',
+        ]);
+
+        $user = User::factory()->create([
+            'role' => 'admin',
+            'role_id' => $adminRole->id,
+        ]);
+
+        $response = $this->actingAs($user)->delete(route('roles.destroy', $adminRole));
+
+        $response->assertRedirect(route('roles.index'));
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('roles', ['id' => $adminRole->id]);
+    }
+
+    public function test_admin_cannot_delete_role_with_users(): void
+    {
+        $adminRole = Role::create([
+            'id' => Str::uuid(),
+            'name' => 'admin',
+            'display_name' => 'Administrator',
+        ]);
+
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'role_id' => $adminRole->id,
+        ]);
+
+        $customRole = Role::create([
+            'id' => Str::uuid(),
+            'name' => 'editor',
+            'display_name' => 'Editor',
+        ]);
+
+        $editorUser = User::factory()->create([
+            'role' => 'editor',
+            'role_id' => $customRole->id,
+        ]);
+        $customRole->users()->attach($editorUser);
+
+        $response = $this->actingAs($admin)->delete(route('roles.destroy', $customRole));
+
+        $response->assertRedirect(route('roles.index'));
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('roles', ['id' => $customRole->id]);
+    }
+
+    public function test_admin_can_delete_unused_role(): void
+    {
+        $adminRole = Role::create([
+            'id' => Str::uuid(),
+            'name' => 'admin',
+            'display_name' => 'Administrator',
+        ]);
+
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'role_id' => $adminRole->id,
+        ]);
+
+        $unusedRole = Role::create([
+            'id' => Str::uuid(),
+            'name' => 'temp_role',
+            'display_name' => 'Temporary Role',
+        ]);
+
+        $response = $this->actingAs($admin)->delete(route('roles.destroy', $unusedRole));
+
+        $response->assertRedirect(route('roles.index'));
+        $response->assertSessionHas('success');
+        $this->assertDatabaseMissing('roles', ['id' => $unusedRole->id]);
+    }
 }

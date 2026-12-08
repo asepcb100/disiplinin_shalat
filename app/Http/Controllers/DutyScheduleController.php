@@ -2,37 +2,46 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AcademicPeriod;
 use App\Models\DutyLog;
 use App\Models\DutySchedule;
-use App\Models\Teacher;
 use App\Models\Student;
-use App\Models\AcademicYear;
+use App\Models\Teacher;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 class DutyScheduleController extends Controller
 {
     public function index()
     {
-        $activeAcademic = AcademicYear::where('is_active', true)->first();
+        $activePeriod = AcademicPeriod::current();
 
-        $schedules = DutySchedule::with(['teacher.user', 'academicYear'])
-            ->when($activeAcademic, fn($q) => $q->where('academic_year_id', $activeAcademic->id))
-            ->orderByRaw("FIELD(day_of_week, 'senin','selasa','rabu','kamis','jumat','sabtu')")
+        $schedules = DutySchedule::with(['teacher.user', 'academicPeriod.academicYear'])
+            ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
+            ->orderByRaw("CASE day_of_week WHEN 'senin' THEN 1 WHEN 'selasa' THEN 2 WHEN 'rabu' THEN 3 WHEN 'kamis' THEN 4 WHEN 'jumat' THEN 5 WHEN 'sabtu' THEN 6 ELSE 7 END")
             ->orderBy('shift')
             ->get()
             ->groupBy('day_of_week');
 
         $isAdmin = auth()->user()->hasRole('admin');
 
-        return view('duty_schedules.index', compact('schedules', 'activeAcademic', 'isAdmin'));
+        return view('duty_schedules.index', compact('schedules', 'activePeriod', 'isAdmin') + [
+            // Blade still reads $activeAcademic for the year label; the owning
+            // agent switches the view over to the period.
+            'activeAcademic' => $activePeriod?->academicYear,
+        ]);
     }
 
     public function create()
     {
         $teachers = $this->getTeachers();
-        $activeAcademic = AcademicYear::where('is_active', true)->first();
+        $activePeriod = AcademicPeriod::current();
 
-        return view('duty_schedules.create', compact('teachers', 'activeAcademic'));
+        return view('duty_schedules.create', compact('teachers', 'activePeriod') + [
+            // Blade still reads $activeAcademic for the year label; the owning
+            // agent switches the view over to the period.
+            'activeAcademic' => $activePeriod?->academicYear,
+        ]);
     }
 
     public function store(Request $request)
@@ -42,11 +51,11 @@ class DutyScheduleController extends Controller
             'day_of_week' => 'required|in:senin,selasa,rabu,kamis,jumat,sabtu',
             'shift' => 'required|in:pagi,siang',
             'post' => 'nullable|string|max:50',
-            'academic_year_id' => 'nullable|exists:academic_years,id',
+            'academic_period_id' => 'nullable|uuid|exists:academic_periods,id',
         ]);
 
-        if (empty($validated['academic_year_id'])) {
-            $validated['academic_year_id'] = AcademicYear::where('is_active', true)->value('id');
+        if (empty($validated['academic_period_id'])) {
+            $validated['academic_period_id'] = AcademicPeriod::current()?->id;
         }
 
         DutySchedule::create($validated);
@@ -57,9 +66,13 @@ class DutyScheduleController extends Controller
     public function edit(DutySchedule $dutySchedule)
     {
         $teachers = $this->getTeachers();
-        $activeAcademic = AcademicYear::where('is_active', true)->first();
+        $activePeriod = AcademicPeriod::current();
 
-        return view('duty_schedules.edit', compact('dutySchedule', 'teachers', 'activeAcademic'));
+        return view('duty_schedules.edit', compact('dutySchedule', 'teachers', 'activePeriod') + [
+            // Blade still reads $activeAcademic for the year label; the owning
+            // agent switches the view over to the period.
+            'activeAcademic' => $activePeriod?->academicYear,
+        ]);
     }
 
     public function update(Request $request, DutySchedule $dutySchedule)
@@ -69,7 +82,7 @@ class DutyScheduleController extends Controller
             'day_of_week' => 'required|in:senin,selasa,rabu,kamis,jumat,sabtu',
             'shift' => 'required|in:pagi,siang',
             'post' => 'nullable|string|max:50',
-            'academic_year_id' => 'nullable|exists:academic_years,id',
+            'academic_period_id' => 'nullable|uuid|exists:academic_periods,id',
         ]);
 
         $dutySchedule->update($validated);
@@ -144,7 +157,7 @@ class DutyScheduleController extends Controller
     {
         return Teacher::with('user')
             ->orderBy(
-                \App\Models\User::select('name')->whereColumn('users.id', 'teachers.user_id')
+                User::select('name')->whereColumn('users.id', 'teachers.user_id')
             )
             ->get();
     }

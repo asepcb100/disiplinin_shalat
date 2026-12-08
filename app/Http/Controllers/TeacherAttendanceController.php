@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\AttendanceLocation;
 use App\Models\TeacherAttendance;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Carbon\Carbon;
 
 class TeacherAttendanceController extends Controller
 {
@@ -55,7 +55,7 @@ class TeacherAttendanceController extends Controller
         if ($accuracy > self::MAX_ACCURACY) {
             return response()->json([
                 'valid' => false,
-                'message' => 'Sinyal GPS terlalu lemah (akurasi: ' . round($accuracy) . 'm). Pindah ke area terbuka.',
+                'message' => 'Sinyal GPS terlalu lemah (akurasi: '.round($accuracy).'m). Pindah ke area terbuka.',
                 'accuracy' => $accuracy,
             ]);
         }
@@ -65,7 +65,7 @@ class TeacherAttendanceController extends Controller
         $nearestDistance = PHP_INT_MAX;
 
         foreach ($locations as $location) {
-            $distance = $this->haversineDistance(
+            $distance = TeacherAttendance::haversineDistance(
                 $lat, $lon,
                 (float) $location->latitude,
                 (float) $location->longitude
@@ -77,7 +77,7 @@ class TeacherAttendanceController extends Controller
             }
         }
 
-        if (!$nearestLocation) {
+        if (! $nearestLocation) {
             return response()->json([
                 'valid' => false,
                 'message' => 'Tidak ada titik absen yang aktif.',
@@ -94,8 +94,8 @@ class TeacherAttendanceController extends Controller
             'distance' => round($nearestDistance),
             'radius' => $nearestLocation->radius_meters,
             'message' => $inRadius
-                ? 'Anda berada dalam area ' . $nearestLocation->name . ' (' . round($nearestDistance) . 'm dari titik)'
-                : 'Anda berada ' . round($nearestDistance) . 'm dari ' . $nearestLocation->name . '. Jarak melebihi radius ' . $nearestLocation->radius_meters . 'm.',
+                ? 'Anda berada dalam area '.$nearestLocation->name.' ('.round($nearestDistance).'m dari titik)'
+                : 'Anda berada '.round($nearestDistance).'m dari '.$nearestLocation->name.'. Jarak melebihi radius '.$nearestLocation->radius_meters.'m.',
         ]);
     }
 
@@ -127,13 +127,13 @@ class TeacherAttendanceController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Sinyal GPS terlalu lemah (akurasi: ' . round($accuracy) . 'm). Pindah ke area terbuka lalu coba lagi.',
+                'message' => 'Sinyal GPS terlalu lemah (akurasi: '.round($accuracy).'m). Pindah ke area terbuka lalu coba lagi.',
             ], 422);
         }
 
         // Validate still in radius
         $location = AttendanceLocation::findOrFail($request->location_id);
-        $distance = $this->haversineDistance(
+        $distance = TeacherAttendance::haversineDistance(
             $lat, $lon,
             (float) $location->latitude,
             (float) $location->longitude
@@ -142,7 +142,7 @@ class TeacherAttendanceController extends Controller
         if ($distance > $location->radius_meters) {
             return response()->json([
                 'success' => false,
-                'message' => 'Anda tidak berada dalam radius absen. Jarak: ' . round($distance) . 'm (max: ' . $location->radius_meters . 'm).',
+                'message' => 'Anda tidak berada dalam radius absen. Jarak: '.round($distance).'m (max: '.$location->radius_meters.'m).',
             ], 422);
         }
 
@@ -156,7 +156,7 @@ class TeacherAttendanceController extends Controller
             if ($today && $today->check_in_time) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Anda sudah melakukan absen masuk hari ini pada ' . Carbon::parse($today->check_in_time)->format('H:i'),
+                    'message' => 'Anda sudah melakukan absen masuk hari ini pada '.Carbon::parse($today->check_in_time)->format('H:i'),
                 ], 422);
             }
 
@@ -180,7 +180,7 @@ class TeacherAttendanceController extends Controller
                 'location' => $location->name,
             ]);
         } else {
-            if (!$today || !$today->check_in_time) {
+            if (! $today || ! $today->check_in_time) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Anda belum melakukan absen masuk hari ini.',
@@ -190,7 +190,7 @@ class TeacherAttendanceController extends Controller
             if ($today->check_out_time) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Anda sudah melakukan absen pulang hari ini pada ' . Carbon::parse($today->check_out_time)->format('H:i'),
+                    'message' => 'Anda sudah melakukan absen pulang hari ini pada '.Carbon::parse($today->check_out_time)->format('H:i'),
                 ], 422);
             }
 
@@ -263,8 +263,8 @@ class TeacherAttendanceController extends Controller
         if ($status = $request->status) {
             match ($status) {
                 'belum_pulang' => $query->whereNotNull('check_in_time')->whereNull('check_out_time'),
-                'selesai'      => $query->whereNotNull('check_in_time')->whereNotNull('check_out_time'),
-                default        => $query->whereNotNull('check_in_time'),
+                'selesai' => $query->whereNotNull('check_in_time')->whereNotNull('check_out_time'),
+                default => $query->whereNotNull('check_in_time'),
             };
         }
 
@@ -302,7 +302,11 @@ class TeacherAttendanceController extends Controller
 
         // Custom filters
         if ($status = $request->status) {
-            $query->where('status', $status);
+            match ($status) {
+                'belum_pulang' => $query->whereNotNull('check_in_time')->whereNull('check_out_time'),
+                'selesai' => $query->whereNotNull('check_in_time')->whereNotNull('check_out_time'),
+                default => $query->whereNotNull('check_in_time'),
+            };
         }
 
         if ($dateFrom = $request->date_from) {
@@ -321,66 +325,50 @@ class TeacherAttendanceController extends Controller
             ->get();
 
         $data = $records->map(function ($record) {
-            $statusLabel = match ($record->status) {
-                'hadir'  => '<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-amber-50 text-amber-700">Hadir</span>',
-                'selesai', null => $record->check_in_time && $record->check_out_time
-                    ? '<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-green-50 text-green-700">Selesai</span>'
-                    : '<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-amber-50 text-amber-700">Hadir</span>',
-                default  => '<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-gray-50 text-gray-600">'
-                    . ucfirst($record->status) . '</span>',
-            };
-
-            if ($record->check_in_time && $record->check_out_time) {
-                $statusLabel = '<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-green-50 text-green-700">Selesai</span>';
-            } elseif ($record->check_in_time) {
-                $statusLabel = '<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-amber-50 text-amber-700">Belum Pulang</span>';
-            }
+            $classes = $record->attendanceStatusClasses();
+            $statusLabel = '<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase '
+                .$classes['background'].' '.$classes['text'].'">'
+                .$record->attendanceStatusLabel().'</span>';
 
             $radiusHtml = '-';
             if ($record->location) {
                 $batas = $record->location->radius_meters;
                 $radiusHtml = "<div class='text-[10px] whitespace-nowrap'><span class='text-gray-500 font-bold'>Batas: {$batas}m</span><br>";
-                
+
                 if ($record->check_in_latitude && $record->check_in_longitude) {
-                    $distIn = round($this->haversineDistance(
-                        (float) $record->check_in_latitude, (float) $record->check_in_longitude,
-                        (float) $record->location->latitude, (float) $record->location->longitude
-                    ));
-                    $colorIn = $distIn <= $batas ? 'text-green-600' : 'text-red-500';
+                    $distIn = round($record->checkInDistanceInMeters());
+                    $colorIn = $record->isWithinRadius($distIn) ? 'text-green-600' : 'text-red-500';
                     $radiusHtml .= "Masuk: <span class='{$colorIn} font-black'>{$distIn}m</span>";
                 }
-                
+
                 if ($record->check_out_latitude && $record->check_out_longitude) {
-                    $distOut = round($this->haversineDistance(
-                        (float) $record->check_out_latitude, (float) $record->check_out_longitude,
-                        (float) $record->location->latitude, (float) $record->location->longitude
-                    ));
-                    $colorOut = $distOut <= $batas ? 'text-green-600' : 'text-red-500';
+                    $distOut = round($record->checkOutDistanceInMeters());
+                    $colorOut = $record->isWithinRadius($distOut) ? 'text-green-600' : 'text-red-500';
                     $radiusHtml .= " | Pulang: <span class='{$colorOut} font-black'>{$distOut}m</span>";
                 }
-                
-                $radiusHtml .= "</div>";
+
+                $radiusHtml .= '</div>';
             }
 
             return [
-                'id'          => $record->id,
-                'name'        => e($record->user->name ?? '-'),
-                'nip'         => e($record->user->teacher->employee_number ?? '-'),
-                'date'        => $record->date ? $record->date->translatedFormat('d M Y') : '-',
-                'check_in'    => $record->check_in_time ? $record->check_in_time->format('H:i') : '-',
-                'check_out'   => $record->check_out_time ? $record->check_out_time->format('H:i') : '-',
-                'location'    => e($record->location->name ?? '-'),
-                'radius'      => $radiusHtml,
-                'status'      => $statusLabel,
-                'delete_url'  => route('admin.teacher-attendances.destroy', $record->id),
+                'id' => $record->id,
+                'name' => e($record->user->name ?? '-'),
+                'nip' => e($record->user->teacher->employee_number ?? '-'),
+                'date' => $record->date ? $record->date->translatedFormat('d M Y') : '-',
+                'check_in' => $record->check_in_time ? $record->check_in_time->format('H:i') : '-',
+                'check_out' => $record->check_out_time ? $record->check_out_time->format('H:i') : '-',
+                'location' => e($record->location->name ?? '-'),
+                'radius' => $radiusHtml,
+                'status' => $statusLabel,
+                'delete_url' => route('admin.teacher-attendances.destroy', $record->id),
             ];
         });
 
         return response()->json([
-            'draw'            => intval($request->input('draw')),
-            'recordsTotal'    => $total,
+            'draw' => intval($request->input('draw')),
+            'recordsTotal' => $total,
             'recordsFiltered' => $total,
-            'data'            => $data,
+            'data' => $data,
         ]);
     }
 
@@ -404,23 +392,5 @@ class TeacherAttendanceController extends Controller
             ->get();
 
         return view('admin.teacher-attendances.locations', compact('locations'));
-    }
-
-    /**
-     * Calculate distance in meters between two GPS coordinates using Haversine formula.
-     */
-    private function haversineDistance(float $lat1, float $lon1, float $lat2, float $lon2): float
-    {
-        $earthRadius = 6371000; // meters
-        $dLat = deg2rad($lat2 - $lat1);
-        $dLon = deg2rad($lon2 - $lon1);
-
-        $a = sin($dLat / 2) * sin($dLat / 2)
-            + cos(deg2rad($lat1)) * cos(deg2rad($lat2))
-            * sin($dLon / 2) * sin($dLon / 2);
-
-        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
-
-        return $earthRadius * $c;
     }
 }

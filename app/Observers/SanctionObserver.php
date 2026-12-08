@@ -2,8 +2,8 @@
 
 namespace App\Observers;
 
-use App\Models\Sanction;
 use App\Models\Notification;
+use App\Models\Sanction;
 
 class SanctionObserver
 {
@@ -13,7 +13,9 @@ class SanctionObserver
     public function created(Sanction $sanction): void
     {
         $student = $sanction->student;
-        if (!$student) return;
+        if (! $student) {
+            return;
+        }
 
         // Notify parents
         $parentUsers = $student->parents;
@@ -21,8 +23,8 @@ class SanctionObserver
         foreach ($parentUsers as $parent) {
             Notification::create([
                 'user_id' => $parent->id,
-                'title' => 'Sanksi Baru: ' . $student->full_name,
-                'body' => 'Telah dikeluarkan sanksi berupa ' . str_replace('_', ' ', $sanction->sanction_type) . ' untuk anak Anda.',
+                'title' => 'Sanksi Baru: '.$student->full_name,
+                'body' => 'Telah dikeluarkan sanksi berupa '.str_replace('_', ' ', $sanction->sanction_type).' untuk anak Anda.',
                 'type' => 'sanction_issued',
                 'reference_id' => $sanction->id,
             ]);

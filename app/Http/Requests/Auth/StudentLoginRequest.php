@@ -46,8 +46,8 @@ class StudentLoginRequest extends FormRequest
 
         $identifier = $this->input('identifier');
         $student = Student::where('nisn', $identifier)
-                          ->orWhere('nis', $identifier)
-                          ->first();
+            ->orWhere('nis', $identifier)
+            ->first();
 
         if (! $student || ! $student->user) {
             RateLimiter::hit($this->throttleKey());

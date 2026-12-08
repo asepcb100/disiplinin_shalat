@@ -2,16 +2,17 @@
 
 namespace App\Exports;
 
+use App\Models\AcademicPeriod;
 use App\Models\Attendance;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class ManualAttendanceExport implements FromCollection, WithHeadings, WithMapping, WithStyles, ShouldAutoSize
+class ManualAttendanceExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMapping, WithStyles
 {
     public function __construct(
         public ?string $startDate = null,
@@ -22,9 +23,9 @@ class ManualAttendanceExport implements FromCollection, WithHeadings, WithMappin
     public function collection(): Collection
     {
         $query = Attendance::with(['student.classRoom', 'timeSlot', 'recorder'])
-            ->where('academic_year_id', $this->getActiveYearId())
+            ->where('academic_period_id', $this->getActivePeriodId())
             ->where(function ($q) {
-                $q->where('source', 'manual')->orWhereNull('source')->orWhere('source', '!=', 'rfid');
+                $q->where('source', 'manual')->orWhereNull('source');
             });
 
         if ($this->startDate && $this->endDate) {
@@ -71,8 +72,8 @@ class ManualAttendanceExport implements FromCollection, WithHeadings, WithMappin
         ];
     }
 
-    private function getActiveYearId(): ?string
+    private function getActivePeriodId(): ?string
     {
-        return \App\Models\AcademicYear::where('is_active', true)->value('id');
+        return AcademicPeriod::current()?->id;
     }
 }

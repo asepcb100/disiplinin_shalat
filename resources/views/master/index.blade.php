@@ -7,7 +7,10 @@
             { name: 'Pelanggaran', url: '{{ route('violations.index') }}', category: 'Kesiswaan', icon: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z', color: 'text-rose-500', bg: 'bg-rose-100' },
             { name: 'Pembinaan', url: '{{ route('sanctions.index') }}', category: 'Kesiswaan', icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z', color: 'text-amber-600', bg: 'bg-amber-100' },
             { name: 'Kunjungan Rumah', url: '{{ route('home-visits.index') }}', category: 'Kesiswaan', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', color: 'text-teal-600', bg: 'bg-teal-100' },
+            { name: 'Beasiswa Siswa', url: '{{ route('scholarships.index') }}', category: 'Kesiswaan', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', color: 'text-orange-600', bg: 'bg-orange-100' },
+            { name: 'Master Beasiswa', url: '{{ route('scholarship-programs.index') }}', category: 'Kesiswaan', icon: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10', color: 'text-purple-600', bg: 'bg-purple-100' },
             { name: 'Kategori Pelanggaran', url: '{{ route('violation-categories.index') }}', category: 'Kesiswaan', icon: 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z', color: 'text-orange-500', bg: 'bg-orange-100' },
+            { name: 'Tahapan Pembinaan', url: '{{ route('discipline-stages.index') }}', category: 'Kesiswaan', icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z', color: 'text-purple-600', bg: 'bg-purple-100' },
             { name: 'Piket Guru', url: '{{ route('duty-schedules.index') }}', category: 'Kesiswaan', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4', color: 'text-sky-600', bg: 'bg-sky-100' },
             { name: 'Aturan Absensi', url: '{{ route('attendance-rules.index') }}', category: 'Absensi', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', color: 'text-rose-600', bg: 'bg-rose-100' },
             { name: 'Rekap RFID', url: '{{ route('rfid-attendances.index') }}', category: 'Absensi', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', color: 'text-emerald-500', bg: 'bg-emerald-100' },
@@ -18,12 +21,14 @@
             { name: 'Mata Pelajaran', url: '{{ route('subjects.index') }}', category: 'Akademik', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253', color: 'text-indigo-500', bg: 'bg-indigo-100' },
             { name: 'Daftar Kelas', url: '{{ route('class-rooms.index') }}', category: 'Akademik', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4', color: 'text-blue-500', bg: 'bg-blue-100' },
             { name: 'Tahun Ajaran', url: '{{ route('academic-years.index') }}', category: 'Akademik', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z', color: 'text-cyan-600', bg: 'bg-cyan-100' },
+            { name: 'Hari Libur', url: '{{ route('holidays.index') }}', category: 'Akademik', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 000 2v12a2 2 0 002 2z', color: 'text-purple-600', bg: 'bg-purple-100' },
             { name: 'Guru', url: '{{ route('teachers.index') }}', category: 'Data Referensi', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', color: 'text-pink-500', bg: 'bg-pink-100' },
             { name: 'Siswa', url: '{{ route('students.index') }}', category: 'Data Referensi', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z', color: 'text-orange-500', bg: 'bg-orange-100' },
             { name: 'Role', url: '{{ route('roles.index') }}', category: 'Data Referensi', icon: 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z', color: 'text-violet-500', bg: 'bg-violet-100' },
             { name: 'Pengguna', url: '{{ route('users.index') }}', category: 'Data Referensi', icon: 'M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4', color: 'text-purple-600', bg: 'bg-purple-100' },
             { name: 'Kartu Pelajar', url: '{{ route('student-cards.index') }}', category: 'Data Referensi', icon: 'M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2', color: 'text-indigo-600', bg: 'bg-indigo-100' },
             { name: 'Laporan', url: '{{ route('reports.attendance') }}', category: 'Lainnya', icon: 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', color: 'text-teal-600', bg: 'bg-teal-100' },
+            { name: 'Kelola Dokumentasi', url: '{{ route('admin.docs.index') }}', category: 'Lainnya', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253', color: 'text-orange-600', bg: 'bg-orange-100' },
             { name: 'Profil Admin', url: '{{ route('profile.edit') }}', category: 'Lainnya', icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z', color: 'text-gray-500', bg: 'bg-gray-100' },
             { name: 'Profil Sekolah', url: '{{ route('school-profiles.edit') }}', category: 'Lainnya', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4', color: 'text-emerald-600', bg: 'bg-emerald-100' }
         ],
@@ -137,6 +142,12 @@
                     </div>
                     <span class="text-[10px] font-extrabold text-gray-600">Kategori</span>
                 </a>
+                <a href="{{ route('discipline-stages.index') }}" class="flex flex-col items-center gap-2 group cursor-pointer">
+                    <div class="w-14 h-14 bg-purple-100 rounded-[1rem] flex items-center justify-center text-purple-600 shadow-sm group-hover:scale-105 transition-transform border border-purple-200/50">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                    </div>
+                    <span class="text-[10px] font-extrabold text-gray-600 text-center leading-tight">Tahapan<br>Pembinaan</span>
+                </a>
                 <a href="{{ route('duty-schedules.index') }}" class="flex flex-col items-center gap-2 group cursor-pointer">
                     <div class="w-14 h-14 bg-sky-100 rounded-[1rem] flex items-center justify-center text-sky-600 shadow-sm group-hover:scale-105 transition-transform border border-sky-200/50">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
@@ -212,6 +223,12 @@
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                     </div>
                     <span class="text-[10px] font-extrabold text-gray-600">Tahun Ajaran</span>
+                </a>
+                <a href="{{ route('holidays.index') }}" class="flex flex-col items-center gap-2 group cursor-pointer">
+                    <div class="w-14 h-14 bg-purple-100 rounded-[1rem] flex items-center justify-center text-purple-600 shadow-sm group-hover:scale-105 transition-transform border border-purple-200/50">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    </div>
+                    <span class="text-[10px] font-extrabold text-gray-600">Hari Libur</span>
                 </a>
             </div>
         </div>

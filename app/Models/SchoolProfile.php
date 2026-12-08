@@ -31,6 +31,7 @@ class SchoolProfile extends Model
         'principal_nip',
         'principal_signature_path',
         'card_template',
+        'image_background', // <-- Tambahkan di sini
     ];
 
     protected $casts = [
@@ -46,7 +47,7 @@ class SchoolProfile extends Model
     {
         $profile = self::first();
 
-        if (!$profile) {
+        if (! $profile) {
             $profile = self::create([
                 'name' => 'Nama Sekolah (Ubah di Pengaturan)',
             ]);

@@ -14,7 +14,7 @@ class StudentCard extends Model
         'student_id',
         'card_number',
         'rfid_uid',
-        'academic_year_id',
+        'academic_period_id',
         'issued_date',
         'valid_until',
         'status',
@@ -33,9 +33,14 @@ class StudentCard extends Model
         return $this->belongsTo(Student::class);
     }
 
-    public function academicYear()
+    public function academicPeriod()
     {
-        return $this->belongsTo(AcademicYear::class);
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
+    }
+
+    public function getAcademicYearAttribute(): ?AcademicYear
+    {
+        return $this->academicPeriod?->academicYear;
     }
 
     public function replacementCard()

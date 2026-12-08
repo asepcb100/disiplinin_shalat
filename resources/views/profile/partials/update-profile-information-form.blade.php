@@ -20,9 +20,101 @@
         $teacher = $user->teacher;
     @endphp
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6" enctype="multipart/form-data">
         @csrf
         @method('patch')
+
+        <div x-data="{
+                preview: @js($user->avatar_url ? asset($user->avatar_url) : null),
+                original: @js($user->avatar_url ? asset($user->avatar_url) : null),
+                remove: false,
+                hasFile: false,
+                processing: false,
+                error: '',
+                async changed(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    this.error = '';
+                    this.processing = true;
+                    try {
+                        const compressed = await this.compressImage(file);
+                        const dt = new DataTransfer();
+                        dt.items.add(compressed);
+                        this.$refs.avatarInput.files = dt.files;
+                        this.preview = URL.createObjectURL(compressed);
+                        this.remove = false;
+                        this.hasFile = true;
+                    } catch (e) {
+                        this.error = 'Gagal memproses foto. Coba file lain.';
+                        this.$refs.avatarInput.value = '';
+                    } finally {
+                        this.processing = false;
+                    }
+                },
+                compressImage(file) {
+                    return new Promise((resolve, reject) => {
+                        const img = new Image();
+                        const url = URL.createObjectURL(file);
+                        img.onload = () => {
+                            URL.revokeObjectURL(url);
+                            const max = 512;
+                            let { width, height } = img;
+                            if (width > max || height > max) {
+                                const ratio = Math.min(max / width, max / height);
+                                width = Math.round(width * ratio);
+                                height = Math.round(height * ratio);
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = width; canvas.height = height;
+                            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                            canvas.toBlob((blob) => {
+                                if (!blob) return reject(new Error('blob'));
+                                resolve(new File([blob], 'avatar.webp', { type: 'image/webp', lastModified: Date.now() }));
+                            }, 'image/webp', 0.82);
+                        };
+                        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load')); };
+                        img.src = url;
+                    });
+                },
+                clearSelection() {
+                    this.$refs.avatarInput.value = '';
+                    this.preview = this.original;
+                    this.remove = false;
+                    this.hasFile = false;
+                    this.error = '';
+                },
+                markRemove() {
+                    this.$refs.avatarInput.value = '';
+                    this.preview = null;
+                    this.remove = true;
+                    this.hasFile = false;
+                    this.error = '';
+                }
+            }" class="flex items-start gap-4 p-4 bg-gray-50 rounded-2xl border border-gray-100">
+            <div class="w-16 h-16 rounded-full overflow-hidden bg-purple-100 border border-purple-200 shrink-0 flex items-center justify-center">
+                <template x-if="preview">
+                    <img :src="preview" alt="Avatar" class="w-full h-full object-cover">
+                </template>
+                <template x-if="!preview">
+                    <span class="text-xl font-black text-purple-600">{{ strtoupper(substr($user->name, 0, 1)) }}</span>
+                </template>
+            </div>
+            <div class="flex-1 min-w-0">
+                <x-input-label for="avatar" value="Foto Profil" />
+                <input x-ref="avatarInput" id="avatar" name="avatar" type="file" accept="image/png,image/jpeg,image/webp" @change="changed($event)" class="mt-1 block w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-100 file:text-purple-700 hover:file:bg-purple-200" />
+                <input type="hidden" name="remove_avatar" :value="remove ? 1 : 0">
+                <p class="mt-1 text-[11px] text-gray-500">JPG/PNG/WebP. Foto otomatis diperkecil & dikompres sebelum upload.</p>
+                <div class="mt-2 flex flex-wrap gap-2">
+                    <button type="button" @click="$refs.avatarInput.click()" class="px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-[11px] font-bold text-gray-700 hover:bg-gray-100">Ubah</button>
+                    <button type="button" @click="clearSelection()" x-show="hasFile" class="px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-[11px] font-bold text-gray-700 hover:bg-gray-100">Batal Pilih</button>
+                    <button type="button" @click="markRemove()" x-show="(original || preview) && !remove" class="px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-[11px] font-bold text-red-600 hover:bg-red-100">Hapus Foto</button>
+                </div>
+                <p x-show="processing" class="mt-2 text-[11px] font-bold text-purple-600">Memproses foto...</p>
+                <p x-show="remove" class="mt-2 text-[11px] font-bold text-red-600">Foto akan dihapus saat disimpan.</p>
+                <p x-show="error" x-text="error" class="mt-2 text-[11px] font-bold text-red-600"></p>
+                <x-input-error class="mt-2" :messages="$errors->get('avatar')" />
+            </div>
+        </div>
 
         @if ($isStudent)
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -2,19 +2,20 @@
 
 namespace App\Models;
 
+use Database\Factories\ClassRoomFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 
 class ClassRoom extends Model
 {
-    /** @use HasFactory<\Database\Factories\ClassRoomFactory> */
+    /** @use HasFactory<ClassRoomFactory> */
     use HasFactory, HasUuids;
 
     protected $table = 'classes';
 
     protected $fillable = [
-        'academic_year_id',
+        'academic_period_id',
         'homeroom_teacher_id',
         'name',
         'grade',
@@ -23,9 +24,9 @@ class ClassRoom extends Model
         'shift',
     ];
 
-    public function academicYear()
+    public function academicPeriod()
     {
-        return $this->belongsTo(AcademicYear::class);
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
     }
 
     public function homeroomTeacher()
@@ -46,5 +47,10 @@ class ClassRoom extends Model
     public function teachingLoads()
     {
         return $this->hasMany(TeacherSubject::class, 'class_room_id');
+    }
+
+    public function enrollments()
+    {
+        return $this->hasMany(StudentEnrollment::class, 'class_room_id');
     }
 }

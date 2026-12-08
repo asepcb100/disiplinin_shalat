@@ -3,14 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\TimeSlot;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class TimeSlotController extends Controller
 {
     public function index()
     {
         $timeSlots = TimeSlot::orderBy('sequence')->orderBy('start_time')->get();
+
         return view('time_slots.index', compact('timeSlots'));
     }
 
@@ -22,8 +23,8 @@ class TimeSlotController extends Controller
         if ($request->has('search') && $request->input('search.value')) {
             $searchValue = $request->input('search.value');
             $query->where('label', 'like', "%{$searchValue}%")
-                  ->orWhere('start_time', 'like', "%{$searchValue}%")
-                  ->orWhere('end_time', 'like', "%{$searchValue}%");
+                ->orWhere('start_time', 'like', "%{$searchValue}%")
+                ->orWhere('end_time', 'like', "%{$searchValue}%");
         }
 
         $totalRecords = TimeSlot::count();
@@ -69,18 +70,18 @@ class TimeSlotController extends Controller
             ';
 
             $badge = '<div class="w-8 h-8 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center font-black text-sm">'.$slot->sequence.'</div>';
-            
-            $status = $slot->is_break 
-                ? '<span class="inline-block px-2 py-0.5 bg-orange-100 text-orange-600 text-[9px] uppercase font-bold rounded-md">Waktu Istirahat</span>' 
+
+            $status = $slot->is_break
+                ? '<span class="inline-block px-2 py-0.5 bg-orange-100 text-orange-600 text-[9px] uppercase font-bold rounded-md">Waktu Istirahat</span>'
                 : '<span class="inline-block px-2 py-0.5 bg-blue-50 text-blue-600 text-[9px] uppercase font-bold rounded-md">Jam Aktif KBM</span>';
 
             $data[] = [
                 '<div class="flex items-center justify-center"><input type="checkbox" class="slot-checkbox w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500 cursor-pointer" value="'.$slot->id.'"></div>',
                 $badge,
-                '<span class="font-bold text-gray-700">'.\Carbon\Carbon::parse($slot->start_time)->format('H:i').'</span>',
-                '<span class="font-bold text-gray-700">'.\Carbon\Carbon::parse($slot->end_time)->format('H:i').'</span>',
-                '<div class="font-black text-[13px] text-gray-900">'.($slot->label ?? 'Sesi Pelajaran').'</div><div class="mt-1">' . $status . '</div>',
-                $actions
+                '<span class="font-bold text-gray-700">'.Carbon::parse($slot->start_time)->format('H:i').'</span>',
+                '<span class="font-bold text-gray-700">'.Carbon::parse($slot->end_time)->format('H:i').'</span>',
+                '<div class="font-black text-[13px] text-gray-900">'.($slot->label ?? 'Sesi Pelajaran').'</div><div class="mt-1">'.$status.'</div>',
+                $actions,
             ];
         }
 
@@ -88,7 +89,7 @@ class TimeSlotController extends Controller
             'draw' => intval($request->input('draw')),
             'recordsTotal' => $totalRecords,
             'recordsFiltered' => $filteredRecords,
-            'data' => $data
+            'data' => $data,
         ]);
     }
 
@@ -96,7 +97,7 @@ class TimeSlotController extends Controller
     {
         $request->validate([
             'ids' => 'required|array',
-            'ids.*' => 'exists:time_slots,id'
+            'ids.*' => 'exists:time_slots,id',
         ]);
 
         TimeSlot::whereIn('id', $request->ids)->delete();
@@ -108,7 +109,7 @@ class TimeSlotController extends Controller
     {
         $lastSlot = TimeSlot::orderBy('sequence', 'desc')->first();
         $nextSequence = $lastSlot ? $lastSlot->sequence + 1 : 1;
-        $nextStartTime = $lastSlot ? \Carbon\Carbon::parse($lastSlot->end_time)->format('H:i') : null;
+        $nextStartTime = $lastSlot ? Carbon::parse($lastSlot->end_time)->format('H:i') : null;
 
         return view('time_slots.create', compact('nextSequence', 'nextStartTime'));
     }
@@ -187,6 +188,7 @@ class TimeSlotController extends Controller
     public function destroy(TimeSlot $timeSlot)
     {
         $timeSlot->delete();
+
         return redirect()->route('time-slots.index')->with('success', 'Sesi waktu berhasil dihapus!');
     }
 }

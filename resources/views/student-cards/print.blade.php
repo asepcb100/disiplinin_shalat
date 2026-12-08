@@ -252,7 +252,7 @@
             <div class="back-content">
                 <div class="qr-box">
                     <?php
-                        $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::size(80)->margin(0)->generate($card->rfid_uid);
+                        $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::size(80)->margin(0)->generate($card->student->nis);
                         $qrSrc = 'data:image/svg+xml;base64,' . base64_encode($qrCode);
                     ?>
                     <img src="{{ $qrSrc }}" width="80" height="80">

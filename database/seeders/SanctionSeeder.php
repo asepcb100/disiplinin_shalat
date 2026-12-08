@@ -2,18 +2,20 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Sanction;
-use App\Models\Violation;
 use App\Models\Student;
 use App\Models\User;
+use App\Models\Violation;
+use Illuminate\Database\Seeder;
 
 class SanctionSeeder extends Seeder
 {
     public function run(): void
     {
         $adminUser = User::where('role', 'admin')->first();
-        if (!$adminUser) return;
+        if (! $adminUser) {
+            return;
+        }
 
         $violations = Violation::with('student')->get();
         $students = Student::all();
@@ -59,7 +61,7 @@ class SanctionSeeder extends Seeder
         $statuses = ['diproses', 'selesai'];
 
         // Buat sanksi dari pelanggaran yang ada (prioritas pelanggaran berat/sedang)
-        $severeViolations = $violations->sortByDesc(fn($v) => $v->point_deducted)->take(12);
+        $severeViolations = $violations->sortByDesc(fn ($v) => $v->point_deducted)->take(12);
 
         foreach ($severeViolations as $violation) {
             $points = $violation->point_deducted;
@@ -88,7 +90,7 @@ class SanctionSeeder extends Seeder
         }
 
         // Beberapa sanksi tanpa pelanggaran langsung (misal aturan atribut)
-        $studentsWithoutSanction = $students->filter(fn($s) => !$s->sanctions()->exists());
+        $studentsWithoutSanction = $students->filter(fn ($s) => ! $s->sanctions()->exists());
 
         foreach ($studentsWithoutSanction->random(min(5, $studentsWithoutSanction->count())) as $student) {
             $type = collect(['teguran_lisan', 'teguran_tertulis'])->random();

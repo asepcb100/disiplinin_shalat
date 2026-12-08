@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 
 class TeachingJournal extends Model
 {
@@ -15,7 +15,7 @@ class TeachingJournal extends Model
         'teacher_id',
         'class_id',
         'subject_id',
-        'academic_year_id',
+        'academic_period_id',
         'time_slot_id',
         'date',
         'standar_kompetensi',
@@ -48,9 +48,9 @@ class TeachingJournal extends Model
         return $this->belongsTo(Subject::class);
     }
 
-    public function academicYear()
+    public function academicPeriod()
     {
-        return $this->belongsTo(AcademicYear::class);
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
     }
 
     public function timeSlot()

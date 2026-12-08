@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\AcademicYear;
+use App\Models\AcademicPeriod;
 use App\Models\Attendance;
 use App\Models\AttendanceLocation;
 use App\Models\ClassRoom;
@@ -22,10 +22,10 @@ class LiveMonitoringTest extends TestCase
 
     private function makeClassRoom(): ClassRoom
     {
-        $academicYear = AcademicYear::factory()->create(['is_active' => true]);
+        $period = AcademicPeriod::factory()->create(['is_current' => true]);
 
         return ClassRoom::factory()->create([
-            'academic_year_id' => $academicYear->id,
+            'academic_period_id' => $period->id,
             'name' => 'X-TO 1',
         ]);
     }
@@ -54,7 +54,7 @@ class LiveMonitoringTest extends TestCase
         Attendance::create([
             'student_id' => $lateStudent->id,
             'class_id' => $classRoom->id,
-            'academic_year_id' => $classRoom->academic_year_id,
+            'academic_period_id' => $classRoom->academic_period_id,
             'date' => today(),
             'status' => 'terlambat',
             'check_in_time' => '07:30:00',
@@ -86,7 +86,7 @@ class LiveMonitoringTest extends TestCase
         Attendance::create([
             'student_id' => $student->id,
             'class_id' => $classRoom->id,
-            'academic_year_id' => $classRoom->academic_year_id,
+            'academic_period_id' => $classRoom->academic_period_id,
             'date' => today(),
             'status' => 'hadir',
             'check_in_time' => '07:00:00',
@@ -104,10 +104,10 @@ class LiveMonitoringTest extends TestCase
     public function test_live_monitoring_class_matrix_sorted_by_last_activity(): void
     {
         $admin = $this->admin();
-        $academicYear = AcademicYear::factory()->create(['is_active' => true]);
+        $period = AcademicPeriod::factory()->create(['is_current' => true]);
 
-        $classA = ClassRoom::factory()->create(['academic_year_id' => $academicYear->id, 'name' => 'X-A']);
-        $classB = ClassRoom::factory()->create(['academic_year_id' => $academicYear->id, 'name' => 'X-B']);
+        $classA = ClassRoom::factory()->create(['academic_period_id' => $period->id, 'name' => 'X-A']);
+        $classB = ClassRoom::factory()->create(['academic_period_id' => $period->id, 'name' => 'X-B']);
 
         $studentA = Student::factory()->create(['class_id' => $classA->id]);
         $studentB = Student::factory()->create(['class_id' => $classB->id]);
@@ -115,7 +115,7 @@ class LiveMonitoringTest extends TestCase
         $attendanceA = Attendance::create([
             'student_id' => $studentA->id,
             'class_id' => $classA->id,
-            'academic_year_id' => $academicYear->id,
+            'academic_period_id' => $period->id,
             'date' => today(),
             'status' => 'hadir',
             'check_in_time' => '07:00:00',
@@ -128,7 +128,7 @@ class LiveMonitoringTest extends TestCase
         $attendanceB = Attendance::create([
             'student_id' => $studentB->id,
             'class_id' => $classB->id,
-            'academic_year_id' => $academicYear->id,
+            'academic_period_id' => $period->id,
             'date' => today(),
             'status' => 'hadir',
             'check_in_time' => '07:00:00',

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AttendanceLocation;
+use App\Models\TeacherAttendance;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -67,7 +68,7 @@ class TeacherPresensiGpsTest extends TestCase
             ->assertOk()
             ->assertJson(['success' => true, 'type' => 'out']);
 
-        $record = \App\Models\TeacherAttendance::where('teacher_user_id', $user->id)
+        $record = TeacherAttendance::where('teacher_user_id', $user->id)
             ->whereDate('date', today())
             ->first();
 

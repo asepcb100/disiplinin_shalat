@@ -6,6 +6,7 @@ use App\Http\Resources\AttendanceLocationResource;
 use App\Models\AttendanceLocation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Http;
 
 class GpsAttendanceController extends Controller
 {
@@ -41,20 +42,20 @@ class GpsAttendanceController extends Controller
         $lat = $request->query('lat');
         $lon = $request->query('lon');
         $shorturl = $request->query('shorturl');
-        
+
         if ($shorturl) {
             try {
                 $context = stream_context_create([
                     'http' => [
-                        'method'          => 'GET',
+                        'method' => 'GET',
                         'follow_location' => 1,
-                        'max_redirects'   => 10,
-                        'timeout'         => 10,
-                        'ignore_errors'   => true,
-                        'header'          => "User-Agent: Mozilla/5.0\r\n",
+                        'max_redirects' => 10,
+                        'timeout' => 10,
+                        'ignore_errors' => true,
+                        'header' => "User-Agent: Mozilla/5.0\r\n",
                     ],
                     'ssl' => [
-                        'verify_peer'      => false,
+                        'verify_peer' => false,
                         'verify_peer_name' => false,
                     ],
                 ]);
@@ -72,23 +73,24 @@ class GpsAttendanceController extends Controller
                 return response()->json(['error' => $e->getMessage()], 500);
             }
         }
-        
+
         $url = '';
         if ($q) {
-            $url = 'https://nominatim.openstreetmap.org/search?format=json&limit=5&q=' . urlencode($q);
+            $url = 'https://nominatim.openstreetmap.org/search?format=json&limit=5&q='.urlencode($q);
         } elseif ($lat && $lon) {
-            $url = 'https://nominatim.openstreetmap.org/reverse?format=json&lat=' . $lat . '&lon=' . $lon;
+            $url = 'https://nominatim.openstreetmap.org/reverse?format=json&lat='.$lat.'&lon='.$lon;
         } else {
             return response()->json([]);
         }
 
         try {
             // Set User-Agent as required by Nominatim terms of use
-            $response = \Illuminate\Support\Facades\Http::withHeaders([
-                'User-Agent' => 'Smkn1GunungJatiApp/1.0 (admin@smkn1gunungjati.disiplin.my.id)'
+            $response = Http::withHeaders([
+                'User-Agent' => 'Smkn1GunungJatiApp/1.0 (admin@smkn1gunungjati.disiplin.my.id)',
             ])->get($url);
-            
+
             $data = $response->json();
+
             return response()->json($data ?: []);
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
@@ -109,6 +111,7 @@ class GpsAttendanceController extends Controller
     public function edit(string $id)
     {
         $location = AttendanceLocation::findOrFail($id);
+
         return view('gps-attendance.edit', compact('location'));
     }
 

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\AcademicYear;
+use App\Models\AcademicPeriod;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,7 +18,7 @@ class ExtracurricularPageTest extends TestCase
 
         $this->adminRole = Role::create(['name' => 'admin']);
         $this->admin = User::factory()->create(['role_id' => $this->adminRole->id, 'role' => 'admin']);
-        AcademicYear::factory()->create(['is_active' => true]);
+        AcademicPeriod::factory()->current()->create();
     }
 
     public function test_admin_can_view_extracurriculars_index_page()

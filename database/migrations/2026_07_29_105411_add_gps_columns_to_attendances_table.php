@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('attendance_locations')) {
+        if (! Schema::hasTable('attendance_locations')) {
             Schema::create('attendance_locations', function (Blueprint $table) {
                 $table->uuid('id')->primary();
                 $table->string('name');
@@ -25,19 +25,19 @@ return new class extends Migration
         }
 
         Schema::table('attendances', function (Blueprint $table) {
-            if (!Schema::hasColumn('attendances', 'check_in_latitude')) {
+            if (! Schema::hasColumn('attendances', 'check_in_latitude')) {
                 $table->decimal('check_in_latitude', 10, 7)->nullable();
             }
-            if (!Schema::hasColumn('attendances', 'check_in_longitude')) {
+            if (! Schema::hasColumn('attendances', 'check_in_longitude')) {
                 $table->decimal('check_in_longitude', 10, 7)->nullable();
             }
-            if (!Schema::hasColumn('attendances', 'check_out_latitude')) {
+            if (! Schema::hasColumn('attendances', 'check_out_latitude')) {
                 $table->decimal('check_out_latitude', 10, 7)->nullable();
             }
-            if (!Schema::hasColumn('attendances', 'check_out_longitude')) {
+            if (! Schema::hasColumn('attendances', 'check_out_longitude')) {
                 $table->decimal('check_out_longitude', 10, 7)->nullable();
             }
-            if (!Schema::hasColumn('attendances', 'location_id')) {
+            if (! Schema::hasColumn('attendances', 'location_id')) {
                 $table->foreignUuid('location_id')->nullable()->constrained('attendance_locations')->cascadeOnDelete();
             }
         });

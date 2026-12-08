@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Student;
 use App\Models\Violation;
 use App\Models\ViolationCategory;
-use App\Models\Student;
 use App\Models\ViolationImage;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -15,58 +15,25 @@ class ViolationController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Violation::with(['student', 'category', 'reporter'])
+        $query = Violation::with(['student.classRoom', 'category', 'reporter'])
             ->orderByDesc('date');
 
         if (auth()->user()->hasRole('teacher')) {
             $query->where('reported_by', auth()->id());
         }
 
-        if ($search = $request->search) {
-            $query->whereHas('student', fn($q) => $q->where('full_name', 'like', "%{$search}%"));
-        }
-
-        $selectedCategory = null;
-        if ($categoryId = $request->category_id) {
-            $query->where('violation_category_id', $categoryId);
-            $selectedCategory = ViolationCategory::withCount('violations')->find($categoryId);
-        }
-
-        if ($dateFrom = $request->date_from) {
-            $query->where('date', '>=', $dateFrom);
-        }
-
-        if ($dateTo = $request->date_to) {
-            $query->where('date', '<=', $dateTo);
-        }
-
-        if ($classId = $request->class_id) {
-            $query->whereHas('student', fn($q) => $q->where('class_id', $classId));
-        }
-
-        $violations = $query->paginate(25)->withQueryString();
-
-        $totalViolations = Violation::count();
-        $violationsThisMonth = Violation::whereMonth('date', now()->month)
-                                        ->whereYear('date', now()->year)
-                                        ->count();
-        $topCategory = ViolationCategory::withCount('violations')
-            ->orderByDesc('violations_count')
-            ->first();
-            
+        $violations = $query->get();
+        $totalViolations = $violations->count();
         $categories = ViolationCategory::orderBy('name')->get();
 
-        if ($request->ajax()) {
-            return view('violations.partials.list', compact('violations', 'totalViolations', 'violationsThisMonth', 'topCategory', 'selectedCategory', 'categories'))->render();
-        }
-
-        return view('violations.index', compact('violations', 'totalViolations', 'violationsThisMonth', 'topCategory', 'selectedCategory', 'categories'));
+        return view('violations.index', compact('violations', 'totalViolations', 'categories'));
     }
 
     public function create()
     {
         $categories = ViolationCategory::orderBy('name')->get();
-        $students   = Student::with('classRoom')->orderBy('full_name')->get();
+        $students = Student::with('classRoom')->orderBy('full_name')->get();
+
         return view('violations.create', compact('categories', 'students'));
     }
 
@@ -74,11 +41,11 @@ class ViolationController extends Controller
     {
         $request->validate([
             'violation_category_id' => ['required', 'exists:violation_categories,id'],
-            'date'                  => ['required', 'date'],
-            'violations'            => ['required', 'array', 'min:1'],
+            'date' => ['required', 'date'],
+            'violations' => ['required', 'array', 'min:1'],
             'violations.*.student_id' => ['required', 'exists:students,id'],
             'violations.*.description' => ['nullable', 'string'],
-            'violations.*.images'   => ['nullable', 'array'],
+            'violations.*.images' => ['nullable', 'array'],
             'violations.*.images.*' => ['image', 'max:2048'],
         ]);
 
@@ -87,13 +54,13 @@ class ViolationController extends Controller
 
         foreach ($request->violations as $item) {
             $violation = Violation::create([
-                'student_id'            => $item['student_id'],
+                'student_id' => $item['student_id'],
                 'violation_category_id' => $request->violation_category_id,
-                'reported_by'           => auth()->id(),
-                'date'                  => $request->date,
-                'point_deducted'        => $category->point_value,
-                'description'           => $item['description'] ?? null,
-                'status'                => 'tercatat',
+                'reported_by' => auth()->id(),
+                'date' => $request->date,
+                'point_deducted' => $category->point_value,
+                'description' => $item['description'] ?? null,
+                'status' => 'tercatat',
             ]);
 
             if (isset($item['images']) && is_array($item['images'])) {
@@ -101,7 +68,7 @@ class ViolationController extends Controller
                     $path = $this->convertToWebp($image, 'violations');
                     ViolationImage::create([
                         'violation_id' => $violation->id,
-                        'image_path'   => $path,
+                        'image_path' => $path,
                     ]);
                 }
             }
@@ -118,6 +85,7 @@ class ViolationController extends Controller
     public function show(Violation $violation)
     {
         $violation->load(['student', 'category', 'reporter', 'images']);
+
         return view('violations.show', compact('violation'));
     }
 
@@ -125,6 +93,7 @@ class ViolationController extends Controller
     {
         $violation->load(['student', 'category', 'images']);
         $categories = ViolationCategory::orderBy('name')->get();
+
         return view('violations.edit', compact('violation', 'categories'));
     }
 
@@ -132,23 +101,23 @@ class ViolationController extends Controller
     {
         $request->validate([
             'violation_category_id' => ['required', 'exists:violation_categories,id'],
-            'date'                  => ['required', 'date'],
-            'description'           => ['nullable', 'string'],
-            'status'                => ['required', 'in:tercatat,diverifikasi,ditindaklanjuti'],
-            'images'                => ['nullable', 'array'],
-            'images.*'              => ['image', 'max:2048'],
-            'delete_images'         => ['nullable', 'array'],
-            'delete_images.*'       => ['exists:violation_images,id'],
+            'date' => ['required', 'date'],
+            'description' => ['nullable', 'string'],
+            'status' => ['required', 'in:tercatat,diverifikasi,ditindaklanjuti'],
+            'images' => ['nullable', 'array'],
+            'images.*' => ['image', 'max:2048'],
+            'delete_images' => ['nullable', 'array'],
+            'delete_images.*' => ['exists:violation_images,id'],
         ]);
 
         $category = ViolationCategory::findOrFail($request->violation_category_id);
 
         $violation->update([
             'violation_category_id' => $request->violation_category_id,
-            'date'                  => $request->date,
-            'point_deducted'        => $category->point_value,
-            'description'           => $request->description,
-            'status'                => $request->status,
+            'date' => $request->date,
+            'point_deducted' => $category->point_value,
+            'description' => $request->description,
+            'status' => $request->status,
         ]);
 
         if ($request->filled('delete_images')) {
@@ -166,7 +135,7 @@ class ViolationController extends Controller
                 $path = $this->convertToWebp($image, 'violations');
                 ViolationImage::create([
                     'violation_id' => $violation->id,
-                    'image_path'   => $path,
+                    'image_path' => $path,
                 ]);
             }
         }
@@ -180,6 +149,7 @@ class ViolationController extends Controller
             Storage::disk('public')->delete($img->image_path);
         }
         $violation->delete();
+
         return redirect()->route('violations.index')->with('success', 'Catatan pelanggaran berhasil dihapus.');
     }
 
@@ -197,7 +167,7 @@ class ViolationController extends Controller
             $violation->delete();
         }
 
-        return redirect()->route('violations.index')->with('success', count($request->ids) . ' data pelanggaran berhasil dihapus!');
+        return redirect()->route('violations.index')->with('success', count($request->ids).' data pelanggaran berhasil dihapus!');
     }
 
     private function convertToWebp(UploadedFile $file, string $directory): string
@@ -213,23 +183,23 @@ class ViolationController extends Controller
 
         return match ($mime) {
             'image/jpeg' => $this->processGd($original, 'imagecreatefromjpeg', $directory),
-            'image/png'  => $this->processGd($original, 'imagecreatefrompng', $directory),
-            'image/gif'  => $this->processGd($original, 'imagecreatefromgif', $directory),
+            'image/png' => $this->processGd($original, 'imagecreatefrompng', $directory),
+            'image/gif' => $this->processGd($original, 'imagecreatefromgif', $directory),
             'image/webp' => $file->store($directory, 'public'),
-            default      => $file->store($directory, 'public'),
+            default => $file->store($directory, 'public'),
         };
     }
 
     private function processGd(string $path, string $createFunc, string $directory): string
     {
         $gd = $createFunc($path);
-        $webpPath = Str::uuid() . '.webp';
-        $fullPath = Storage::disk('public')->path($directory . '/' . $webpPath);
+        $webpPath = Str::uuid().'.webp';
+        $fullPath = Storage::disk('public')->path($directory.'/'.$webpPath);
 
         @mkdir(dirname($fullPath), 0755, true);
         imagewebp($gd, $fullPath, 85);
         imagedestroy($gd);
 
-        return $directory . '/' . $webpPath;
+        return $directory.'/'.$webpPath;
     }
 }

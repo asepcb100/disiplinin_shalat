@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Observers\AttendanceObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+#[ObservedBy([AttendanceObserver::class])]
 class Attendance extends Model
 {
     use HasFactory, HasUuids;
@@ -13,7 +16,7 @@ class Attendance extends Model
     protected $fillable = [
         'student_id',
         'class_id',
-        'academic_year_id',
+        'academic_period_id',
         'date',
         'status',
         'check_in_time',
@@ -46,9 +49,9 @@ class Attendance extends Model
         return $this->belongsTo(ClassRoom::class, 'class_id');
     }
 
-    public function academicYear()
+    public function academicPeriod()
     {
-        return $this->belongsTo(AcademicYear::class);
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
     }
 
     public function timeSlot()
@@ -66,7 +69,7 @@ class Attendance extends Model
         return $this->belongsTo(AttendanceLocation::class);
     }
 
-    public function setGpsCoordinates(string $latitude, string $longitude, string $source = null, AttendanceLocation $location = null): self
+    public function setGpsCoordinates(string $latitude, string $longitude, ?string $source = null, ?AttendanceLocation $location = null): self
     {
         if ($latitude && $longitude) {
             $this->check_in_latitude = $latitude;

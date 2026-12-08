@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Models\AttendanceRule;
 use App\Models\ClassRoom;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class RfidAttendanceController extends Controller
@@ -16,7 +18,7 @@ class RfidAttendanceController extends Controller
             ->orderByDesc('check_in_time');
 
         // Filter tanggal — default hari ini
-        if (!$request->hasAny(['date_from', 'date_to', 'class_id', 'status', 'search'])) {
+        if (! $request->hasAny(['date_from', 'date_to', 'class_id', 'status', 'search'])) {
             $request->merge(['date_from' => date('Y-m-d'), 'date_to' => date('Y-m-d')]);
         }
 
@@ -66,8 +68,8 @@ class RfidAttendanceController extends Controller
             'total' => (clone $statsQuery)->count(),
         ];
 
-        $todayName = \Carbon\Carbon::now()->locale('id')->translatedFormat('l');
-        $rules = \App\Models\AttendanceRule::where('day_name', $todayName)->where('is_active', true)->get();
+        $todayName = Carbon::now()->locale('id')->translatedFormat('l');
+        $rules = AttendanceRule::where('day_name', $todayName)->where('is_active', true)->get();
 
         return view('rfid-attendances.index', compact('attendances', 'classRooms', 'stats', 'rules'));
     }

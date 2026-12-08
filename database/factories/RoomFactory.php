@@ -2,10 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\Room;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Room>
+ * @extends Factory<Room>
  */
 class RoomFactory extends Factory
 {
@@ -13,7 +14,7 @@ class RoomFactory extends Factory
     {
         return [
             'code' => $this->faker->unique()->lexify('R-???'),
-            'name' => 'Ruang ' . $this->faker->numberBetween(100, 999),
+            'name' => 'Ruang '.$this->faker->numberBetween(100, 999),
             'capacity' => $this->faker->numberBetween(20, 40),
             'type' => $this->faker->randomElement(['classroom', 'lab', 'hall', 'library', 'other']),
         ];

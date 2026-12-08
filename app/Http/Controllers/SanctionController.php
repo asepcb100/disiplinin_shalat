@@ -3,46 +3,26 @@
 namespace App\Http\Controllers;
 
 use App\Models\Sanction;
-use App\Models\Student;
-use App\Models\Violation;
 use Illuminate\Http\Request;
 
 class SanctionController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Sanction::with(['student', 'violation', 'handler'])
-            ->orderByDesc('sanction_date');
+        $sanctions = Sanction::with(['student.classRoom', 'violation', 'handler'])
+            ->orderByDesc('sanction_date')
+            ->get();
 
-        if ($search = $request->search) {
-            $query->whereHas('student', fn($q) => $q->where('full_name', 'like', "%{$search}%"));
-        }
+        $totalSanctions = $sanctions->count();
 
-        if ($dateFrom = $request->date_from) {
-            $query->where('sanction_date', '>=', $dateFrom);
-        }
-
-        if ($dateTo = $request->date_to) {
-            $query->where('sanction_date', '<=', $dateTo);
-        }
-
-        if ($classId = $request->class_id) {
-            $query->whereHas('student', fn($q) => $q->where('class_id', $classId));
-        }
-
-        $sanctions = $query->paginate(25)->withQueryString();
-
-        if ($request->ajax()) {
-            return view('sanctions.partials.list', compact('sanctions'))->render();
-        }
-
-        return view('sanctions.index', compact('sanctions'));
+        return view('sanctions.index', compact('sanctions', 'totalSanctions'));
     }
 
     public function create(Request $request)
     {
         $student_id = $request->get('student_id');
         $violation_id = $request->get('violation_id');
+
         return view('sanctions.create', compact('student_id', 'violation_id'));
     }
 
@@ -86,6 +66,7 @@ class SanctionController extends Controller
     public function destroy(Sanction $sanction)
     {
         $sanction->delete();
+
         return redirect()->route('sanctions.index')->with('success', 'Sanction deleted successfully.');
     }
 
@@ -98,6 +79,6 @@ class SanctionController extends Controller
 
         Sanction::whereIn('id', $request->ids)->delete();
 
-        return redirect()->route('sanctions.index')->with('success', count($request->ids) . ' data sanksi berhasil dihapus!');
+        return redirect()->route('sanctions.index')->with('success', count($request->ids).' data sanksi berhasil dihapus!');
     }
 }

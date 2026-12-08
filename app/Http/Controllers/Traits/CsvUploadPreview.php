@@ -18,7 +18,8 @@ trait CsvUploadPreview
 
         while (($line = fgetcsv($handle, 0, ',')) !== false) {
             if ($header === null) {
-                $header = array_map(fn($column) => trim($column), $line);
+                $header = array_map(fn ($column) => trim($column), $line);
+
                 continue;
             }
 

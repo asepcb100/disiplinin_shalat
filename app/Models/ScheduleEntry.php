@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use Database\Factories\ScheduleEntryFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ScheduleEntry extends Model
 {
-    /** @use HasFactory<\Database\Factories\ScheduleEntryFactory> */
+    /** @use HasFactory<ScheduleEntryFactory> */
     use HasFactory, HasUuids;
 
     protected $fillable = [
@@ -25,9 +27,9 @@ class ScheduleEntry extends Model
     /**
      * Get all entries that share the same merge group.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<self, self>
+     * @return HasMany<self, self>
      */
-    public function mergedEntries(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function mergedEntries(): HasMany
     {
         return $this->hasMany(self::class, 'merge_group_id', 'merge_group_id');
     }

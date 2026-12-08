@@ -21,17 +21,17 @@ class Extracurricular extends Model
         return $this->belongsTo(Teacher::class, 'coach_teacher_id');
     }
 
-    public function academicYear()
+    public function academicPeriod()
     {
-        return $this->belongsTo(AcademicYear::class);
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
     }
 
     public function students()
     {
         return $this->belongsToMany(Student::class, 'student_extracurriculars')
-                    ->withPivot('id', 'academic_year_id', 'joined_date', 'status', 'notes')
-                    ->withTimestamps()
-                    ->using(StudentExtracurricular::class);
+            ->withPivot('id', 'academic_period_id', 'joined_date', 'status', 'notes')
+            ->withTimestamps()
+            ->using(StudentExtracurricular::class);
     }
 
     public function enrollments()

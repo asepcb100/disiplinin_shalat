@@ -10,7 +10,7 @@
             </a>
             <div class="flex-1">
                 <h2 class="text-2xl font-black text-gray-900 tracking-tight">Edit Jadwal: {{ $schedule->classRoom->name }}</h2>
-                <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mt-0.5">Tahun Ajaran {{ $schedule->academicYear->year_label }} (Semester {{ $schedule->academicYear->semester }})</p>
+                <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mt-0.5">{{ $schedule->academicPeriod->name }}</p>
             </div>
         </div>
 

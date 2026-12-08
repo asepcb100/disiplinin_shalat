@@ -10,7 +10,9 @@ class StudentExtracurricular extends Pivot
     use HasUuids;
 
     protected $table = 'student_extracurriculars';
+
     public $incrementing = false;
+
     protected $keyType = 'string';
 
     protected $guarded = [];
@@ -29,8 +31,8 @@ class StudentExtracurricular extends Pivot
         return $this->belongsTo(Extracurricular::class);
     }
 
-    public function academicYear()
+    public function academicPeriod()
     {
-        return $this->belongsTo(AcademicYear::class);
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
     }
 }

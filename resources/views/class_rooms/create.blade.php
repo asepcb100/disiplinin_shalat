@@ -20,18 +20,18 @@
                 <form action="{{ route('class-rooms.store') }}" method="POST" class="space-y-5">
                     @csrf
                     
-                    <!-- Tahun Pelajaran -->
+                    <!-- Semester -->
                     <div>
-                        <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Tahun Pelajaran <span class="text-red-500">*</span></label>
-                        <select name="academic_year_id" required class="select2-enable w-full bg-gray-50 border-transparent rounded-2xl px-4 py-3.5 text-sm font-bold text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all @error('academic_year_id') border-red-300 focus:border-red-500 focus:ring-red-200 @enderror">
-                            <option value="">Pilih Tahun Pelajaran</option>
-                            @foreach($academicYears as $year)
-                                <option value="{{ $year->id }}" {{ old('academic_year_id') == $year->id ? 'selected' : '' }}>
-                                    {{ $year->year_label }} - {{ $year->semester }}
+                        <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Semester <span class="text-red-500">*</span></label>
+                        <select name="academic_period_id" required class="select2-enable w-full bg-gray-50 border-transparent rounded-2xl px-4 py-3.5 text-sm font-bold text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all @error('academic_period_id') border-red-300 focus:border-red-500 focus:ring-red-200 @enderror">
+                            <option value="">Pilih Semester</option>
+                            @foreach($academicYears as $period)
+                                <option value="{{ $period->id }}" {{ old('academic_period_id') == $period->id ? 'selected' : '' }}>
+                                    {{ $period->name }}
                                 </option>
                             @endforeach
                         </select>
-                        @error('academic_year_id')
+                        @error('academic_period_id')
                             <p class="mt-1.5 text-xs font-bold text-red-500">{{ $message }}</p>
                         @enderror
                     </div>

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClassRoom;
 use App\Models\Role;
+use App\Models\Teacher;
 use App\Models\User;
-use Illuminate\Support\Str;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 
@@ -13,23 +15,6 @@ class UserController extends Controller
 {
     public function index(Request $request)
     {
-        $query = User::query()->with('role');
-
-        if ($search = $request->search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-
-        if ($roleId = $request->role_id) {
-            $query->where(function ($q) use ($roleId) {
-                $q->where('role_id', $roleId)
-                    ->orWhereHas('roles', fn($rq) => $rq->where('roles.id', $roleId));
-            });
-        }
-
-        $users = $query->orderBy('name')->paginate(20)->withQueryString();
         $roles = Role::orderBy('name')->get();
 
         $roleCounts = Role::select('roles.*')
@@ -42,13 +27,7 @@ class UserController extends Controller
             ->get();
         $totalUsers = User::count();
 
-        if ($request->ajax()) {
-            return response()->json([
-                'html' => view('users.partials.list', compact('users'))->render(),
-            ]);
-        }
-
-        return view('users.index', compact('users', 'roles', 'roleCounts', 'totalUsers'));
+        return view('users.index', compact('roles', 'roleCounts', 'totalUsers'));
     }
 
     public function data(Request $request)
@@ -58,15 +37,21 @@ class UserController extends Controller
         if ($search = $request->input('search.value')) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhereHas('role', fn ($rq) => $rq->where('name', 'like', "%{$search}%")->orWhere('display_name', 'like', "%{$search}%"))
+                    ->orWhereHas('roles', fn ($rq) => $rq->where('name', 'like', "%{$search}%")->orWhere('display_name', 'like', "%{$search}%"));
             });
         }
 
-        if ($roleId = $request->role_id) {
+        if ($roleId = $request->input('role_id')) {
             $query->where(function ($q) use ($roleId) {
                 $q->where('role_id', $roleId)
-                    ->orWhereHas('roles', fn($rq) => $rq->where('roles.id', $roleId));
+                    ->orWhereHas('roles', fn ($rq) => $rq->where('roles.id', $roleId));
             });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('is_active', (bool) $request->input('status'));
         }
 
         $totalRecords = User::count();
@@ -75,15 +60,15 @@ class UserController extends Controller
         if ($request->has('order')) {
             $orderColumnIndex = $request->input('order.0.column');
             $orderDirection = $request->input('order.0.dir');
-            
+
             if ($orderColumnIndex == 1) {
                 $query->orderBy('name', $orderDirection);
             } elseif ($orderColumnIndex == 2) {
                 $query->orderBy('email', $orderDirection);
             } elseif ($orderColumnIndex == 3) {
-                $query->join('roles', 'users.role_id', '=', 'roles.id')
-                      ->orderBy('roles.name', $orderDirection)
-                      ->select('users.*');
+                $query->leftJoin('roles', 'users.role_id', '=', 'roles.id')
+                    ->orderBy('roles.name', $orderDirection)
+                    ->select('users.*');
             }
         } else {
             $query->orderBy('name');
@@ -95,28 +80,23 @@ class UserController extends Controller
 
         $users = $query->get();
         $data = [];
-        
+
         $roleColors = [
-            'admin' => 'bg-red-100 text-red-600 ring-red-100',
-            'teacher' => 'bg-blue-100 text-blue-600 ring-blue-100',
-            'student' => 'bg-emerald-100 text-emerald-600 ring-emerald-100',
-            'parent' => 'bg-amber-100 text-amber-600 ring-amber-100',
-            'bk' => 'bg-purple-100 text-purple-600 ring-purple-100',
-            'staf' => 'bg-cyan-100 text-cyan-600 ring-cyan-100',
-            'guru piket' => 'bg-amber-100 text-amber-600 ring-amber-100',
-            'wakasis' => 'bg-orange-100 text-orange-600 ring-orange-100',
-            'walikelas' => 'bg-orange-100 text-orange-600 ring-orange-100',
-        ];
-        $roleLabels = [
-            'admin' => 'Admin',
-            'teacher' => 'Guru',
-            'student' => 'Siswa',
-            'parent' => 'Orang Tua',
-            'bk' => 'BK',
-            'staf' => 'Staf',
-            'guru piket' => 'Guru Piket',
-            'wakasis' => 'Wakasis',
-            'walikelas' => 'Walikelas',
+            'admin' => 'bg-red-100 text-red-700 ring-red-200',
+            'administrator' => 'bg-red-100 text-red-700 ring-red-200',
+            'teacher' => 'bg-blue-100 text-blue-700 ring-blue-200',
+            'guru' => 'bg-blue-100 text-blue-700 ring-blue-200',
+            'student' => 'bg-emerald-100 text-emerald-700 ring-emerald-200',
+            'siswa' => 'bg-emerald-100 text-emerald-700 ring-emerald-200',
+            'parent' => 'bg-amber-100 text-amber-700 ring-amber-200',
+            'orang tua' => 'bg-amber-100 text-amber-700 ring-amber-200',
+            'bk' => 'bg-purple-100 text-purple-700 ring-purple-200',
+            'pembina_ekskul' => 'bg-indigo-100 text-indigo-700 ring-indigo-200',
+            'pembina ekskul' => 'bg-indigo-100 text-indigo-700 ring-indigo-200',
+            'staf' => 'bg-cyan-100 text-cyan-700 ring-cyan-200',
+            'guru piket' => 'bg-teal-100 text-teal-700 ring-teal-200',
+            'wakasis' => 'bg-orange-100 text-orange-700 ring-orange-200',
+            'walikelas' => 'bg-pink-100 text-pink-700 ring-pink-200',
         ];
 
         foreach ($users as $user) {
@@ -124,68 +104,62 @@ class UserController extends Controller
             $deleteUrl = route('users.destroy', $user);
             $csrf = csrf_token();
             $authId = auth()->id();
-            
-            $actions = '<div class="flex justify-end gap-2">';
-            $actions .= '<a href="'.$editUrl.'" class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></a>';
+
+            $actions = '
+                <div class="flex items-center gap-1 justify-end">
+                    <a href="'.$editUrl.'" class="w-8 h-8 rounded-xl flex items-center justify-center text-gray-400 hover:bg-slate-200 hover:text-slate-700 transition-colors" title="Edit Pengguna">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                    </a>
+            ';
+
             if ($user->id !== $authId) {
-                $actions .= '<form action="'.$deleteUrl.'" method="POST" class="inline" id="delete-form-'.$user->id.'">
-                    <input type="hidden" name="_token" value="'.$csrf.'">
-                    <input type="hidden" name="_method" value="DELETE">
-                    <button type="button" onclick="confirmDelete(\'delete-form-'.$user->id.'\')" class="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                    </button>
-                </form>';
+                $actions .= '
+                    <form action="'.$deleteUrl.'" method="POST" class="inline" id="delete-form-'.$user->id.'">
+                        <input type="hidden" name="_token" value="'.$csrf.'">
+                        <input type="hidden" name="_method" value="DELETE">
+                        <button type="button" onclick="confirmDelete(\'delete-form-'.$user->id.'\')" class="w-8 h-8 rounded-full bg-transparent flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors" title="Hapus Pengguna">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </form>
+                ';
             }
+
             $actions .= '</div>';
 
-            $checkbox = $user->id !== $authId 
-                ? '<div class="flex items-center justify-center"><input type="checkbox" class="user-checkbox w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 cursor-pointer" value="'.$user->id.'"></div>'
+            $checkbox = $user->id !== $authId
+                ? '<div class="flex items-center justify-center"><input type="checkbox" class="user-checkbox w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500 cursor-pointer" value="'.$user->id.'"></div>'
                 : '';
 
             $nameCell = '
-                <div class="flex items-center gap-3">
-                    <div>
-                        <h4 class="text-xs font-bold text-gray-900 ml-2">'.$user->name.'</h4>
-                        '.(!$user->is_active ? '<span class="inline-flex items-center px-2 py-0.5 mt-1 rounded text-[10px] font-medium bg-red-100 text-red-800 ml-2">Nonaktif</span>' : '').'
-                    </div>
+                <div class="flex items-center gap-2">
+                    <span class="font-bold text-xs text-gray-900 ml-2">'.e($user->name).'</span>
+                    '.(! $user->is_active ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">Nonaktif</span>' : '').'
                 </div>
             ';
 
             $allRoles = $user->roles->isNotEmpty() ? $user->roles : ($user->role ? collect([$user->role]) : collect());
-            
+
             $roleHtml = '';
             if ($allRoles->isEmpty()) {
                 $roleHtml = '<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wide bg-gray-100 text-gray-400 ring-1 ring-inset ring-gray-100">&mdash;</span>';
             } else {
                 $roleHtml = '<div class="flex flex-wrap gap-1">';
                 foreach ($allRoles as $roleObj) {
-                    if ($roleObj instanceof \App\Models\Role) {
-                        $rName = $roleObj->name;
-                        $rDisplayName = $roleObj->display_name ?? ucfirst($roleObj->name);
-                    } elseif (is_string($roleObj)) {
-                        $rName = $roleObj;
-                        $rDisplayName = ucfirst($roleObj);
-                    } elseif (is_object($roleObj)) {
-                        $rName = $roleObj->name ?? '';
-                        $rDisplayName = $roleObj->display_name ?? ucfirst($rName);
-                    } else {
-                        $rName = $roleObj['name'] ?? '';
-                        $rDisplayName = $roleObj['display_name'] ?? ucfirst($rName);
-                    }
+                    $rName = $roleObj->name ?? '';
+                    $rDisplayName = $roleObj->display_name ?? ucfirst($rName);
                     $normalized = strtolower($rName);
-                    $badgeClass = $roleColors[$normalized] ?? 'bg-gray-100 text-gray-600 ring-gray-100';
-                    $badgeLabel = $roleLabels[$normalized] ?? $rDisplayName;
-                    $roleHtml .= '<span class="px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-wide ring-1 ring-inset '.$badgeClass.'">'.$badgeLabel.'</span>';
+                    $badgeClass = $roleColors[$normalized] ?? 'bg-gray-100 text-gray-700 ring-gray-200';
+                    $roleHtml .= '<span class="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wide ring-1 ring-inset '.$badgeClass.'">'.e($rDisplayName).'</span>';
                 }
                 $roleHtml .= '</div>';
             }
-            
+
             $data[] = [
                 $checkbox,
                 $nameCell,
-                '<div class="text-xs text-gray-500">'.$user->email.'</div>',
+                '<div class="text-xs font-medium text-gray-500">'.e($user->email).'</div>',
                 $roleHtml,
-                $actions
+                $actions,
             ];
         }
 
@@ -193,13 +167,14 @@ class UserController extends Controller
             'draw' => intval($request->input('draw')),
             'recordsTotal' => $totalRecords,
             'recordsFiltered' => $filteredRecords,
-            'data' => $data
+            'data' => $data,
         ]);
     }
 
     public function create()
     {
-        $roles = \App\Models\Role::orderBy('name')->get();
+        $roles = Role::orderBy('name')->get();
+
         return view('users.create', compact('roles'));
     }
 
@@ -231,8 +206,9 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
-        $roles = \App\Models\Role::orderBy('name')->get();
+        $roles = Role::orderBy('name')->get();
         $selectedRoleIds = $user->getAllRoleIds();
+
         return view('users.edit', compact('user', 'roles', 'selectedRoleIds'));
     }
 
@@ -240,7 +216,7 @@ class UserController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => ['required', 'exists:roles,id'],
         ]);
@@ -271,17 +247,36 @@ class UserController extends Controller
             return back()->with('error', 'Tidak dapat menghapus akun sendiri.');
         }
 
-        $user->delete();
+        DB::transaction(function () use ($user) {
+            if ($user->teacher) {
+                ClassRoom::where('homeroom_teacher_id', $user->teacher->id)->update(['homeroom_teacher_id' => null]);
+            }
+
+            $user->delete();
+        });
+
         return redirect()->route('users.index')->with('success', 'Pengguna berhasil dihapus.');
     }
 
     public function bulkDelete(Request $request)
     {
         $request->validate(['ids' => 'required|array']);
-        User::whereIn('id', $request->ids)
-            ->where('id', '!=', auth()->id())
-            ->delete();
 
-        return redirect()->route('users.index')->with('success', count($request->ids) . ' pengguna berhasil dihapus.');
+        $validIds = array_values(array_filter($request->ids, fn ($id) => $id !== auth()->id()));
+
+        if (empty($validIds)) {
+            return redirect()->route('users.index')->with('error', 'Tidak ada pengguna yang dapat dihapus.');
+        }
+
+        DB::transaction(function () use ($validIds) {
+            $teachers = Teacher::whereIn('user_id', $validIds)->pluck('id')->all();
+            if (! empty($teachers)) {
+                ClassRoom::whereIn('homeroom_teacher_id', $teachers)->update(['homeroom_teacher_id' => null]);
+            }
+
+            User::whereIn('id', $validIds)->delete();
+        });
+
+        return redirect()->route('users.index')->with('success', count($validIds).' pengguna berhasil dihapus.');
     }
 }

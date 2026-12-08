@@ -15,7 +15,7 @@ class DutySchedule extends Model
         'day_of_week',
         'shift',
         'post',
-        'academic_year_id',
+        'academic_period_id',
     ];
 
     public const DAYS = [
@@ -32,9 +32,9 @@ class DutySchedule extends Model
         return $this->belongsTo(Teacher::class);
     }
 
-    public function academicYear()
+    public function academicPeriod()
     {
-        return $this->belongsTo(AcademicYear::class);
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
     }
 
     public function logs()

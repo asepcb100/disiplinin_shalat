@@ -75,13 +75,16 @@
                     <!-- Tahun Ajaran -->
                     <div>
                         <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Tahun Ajaran <span class="text-red-500">*</span></label>
-                        <select name="academic_year_id" required class="w-full bg-gray-50 border-transparent rounded-2xl px-4 py-3.5 text-sm font-bold text-gray-900 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all @error('academic_year_id') border-red-300 focus:border-red-500 focus:ring-red-200 @enderror">
+                        <select name="academic_period_id" required class="w-full bg-gray-50 border-transparent rounded-2xl px-4 py-3.5 text-sm font-bold text-gray-900 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all @if($errors->has('academic_period_id') || $errors->has('academic_year_id')) border-red-300 focus:border-red-500 focus:ring-red-200 @endif">
                             @foreach($academicYears as $year)
-                                <option value="{{ $year->id }}" {{ ($year->is_active || old('academic_year_id') == $year->id) ? 'selected' : '' }}>
+                                <option value="{{ $year->id }}" {{ ($year->is_active || old('academic_period_id') == $year->id || old('academic_year_id') == $year->id) ? 'selected' : '' }}>
                                     {{ $year->name }} {{ $year->is_active ? '(Aktif)' : '' }}
                                 </option>
                             @endforeach
                         </select>
+                        @error('academic_period_id')
+                            <p class="mt-1.5 text-xs font-bold text-red-500">{{ $message }}</p>
+                        @enderror
                         @error('academic_year_id')
                             <p class="mt-1.5 text-xs font-bold text-red-500">{{ $message }}</p>
                         @enderror

@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="p-5 pt-4" x-data="{ activeTab: 'profile', showLogoutModal: false }">
+    <div class="p-5 pt-4" x-data="{ activeTab: 'profile' }">
         <!-- Header -->
         <div class="flex items-center gap-4 mb-8">
             <a href="{{ route('dashboard') }}" class="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-100 text-gray-500 hover:text-purple-600 hover:border-purple-200 transition-colors">
@@ -52,65 +52,12 @@
             
             <!-- Mobile Log Out Button -->
             <div class="pt-4 pb-8" x-show="activeTab !== 'danger'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0">
-                <button type="button" @click="showLogoutModal = true" class="w-full py-4 bg-gray-900 hover:bg-gray-800 text-white font-black rounded-2xl shadow-lg shadow-gray-900/20 flex items-center justify-center gap-3 transition-colors">
+                <button type="button" @click="window.dispatchEvent(new CustomEvent('confirm-logout'))" class="w-full py-4 bg-gray-900 hover:bg-gray-800 text-white font-black rounded-2xl shadow-lg shadow-gray-900/20 flex items-center justify-center gap-3 transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                     </svg>
                     LOG OUT KELUAR
                 </button>
-            </div>
-        </div>
-
-        <!-- Bottom Sheet Modal (Logout Confirmation) -->
-        <div x-show="showLogoutModal" class="fixed inset-0 z-[100] flex items-end justify-center sm:items-center" x-cloak>
-            <!-- Backdrop -->
-            <div x-show="showLogoutModal" 
-                 x-transition:enter="transition-opacity ease-out duration-300" 
-                 x-transition:enter-start="opacity-0" 
-                 x-transition:enter-end="opacity-100" 
-                 x-transition:leave="transition-opacity ease-in duration-200" 
-                 x-transition:leave-start="opacity-100" 
-                 x-transition:leave-end="opacity-0" 
-                 class="absolute inset-0 bg-gray-900/40 backdrop-blur-sm" 
-                 @click="showLogoutModal = false"></div>
-
-            <!-- Modal Content -->
-            <div x-show="showLogoutModal" 
-                 x-transition:enter="transition ease-out duration-300" 
-                 x-transition:enter-start="opacity-0 translate-y-full sm:translate-y-4 sm:scale-95" 
-                 x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" 
-                 x-transition:leave="transition ease-in duration-200" 
-                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100" 
-                 x-transition:leave-end="opacity-0 translate-y-full sm:translate-y-4 sm:scale-95" 
-                 class="relative z-10 w-full max-w-[400px] bg-white rounded-t-[2.5rem] sm:rounded-[2.5rem] p-8 text-center shadow-2xl pointer-events-auto">
-                
-                <!-- Icon Background -->
-                <div class="mx-auto w-24 h-24 bg-red-50/50 rounded-full flex items-center justify-center mb-6">
-                    <!-- Icon Inner Circle -->
-                    <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
-                        <svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-                        </svg>
-                    </div>
-                </div>
-
-                <h3 class="text-2xl font-black text-gray-900 mb-2">Keluar Akun?</h3>
-                <p class="text-sm font-bold text-gray-400 mb-8 px-4">Anda harus login kembali untuk mengakses jadwal dan menu utama.</p>
-
-                <div class="space-y-3">
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="w-full py-4 bg-red-500 hover:bg-red-600 text-white font-black rounded-2xl shadow-lg shadow-red-500/30 transition-colors">
-                            Ya, Keluar
-                        </button>
-                    </form>
-                    <button type="button" @click="showLogoutModal = false" class="w-full py-4 bg-gray-50 hover:bg-gray-100 text-gray-600 font-black rounded-2xl transition-colors">
-                        Batal
-                    </button>
-                </div>
-                
-                <!-- Home Indicator (iOS style line at bottom) -->
-                <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mt-8 sm:hidden"></div>
             </div>
         </div>
     </div> <!-- End of x-data container -->

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Setting;
+use App\Services\FonnteService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class WhatsappGatewayController extends Controller
 {
@@ -56,92 +58,101 @@ class WhatsappGatewayController extends Controller
     public function checkDevice(Request $request)
     {
         $token = $request->token;
-        if (!$token) {
+        if (! $token) {
             return response()->json(['status' => false, 'reason' => 'Token Fonnte tidak boleh kosong']);
         }
 
-        $curl = curl_init();
-        curl_setopt_array($curl, array(
-            CURLOPT_URL => 'https://api.fonnte.com/device',
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => '',
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 30,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => 'POST',
-            CURLOPT_HTTPHEADER => array(
-                'Authorization: ' . $token
-            ),
-        ));
+        try {
+            $response = Http::timeout(15)->withHeaders([
+                'Authorization' => $token,
+            ])->post('https://api.fonnte.com/device');
 
-        $response = curl_exec($curl);
-        $err = curl_error($curl);
-        curl_close($curl);
-
-        if ($err) {
-            return response()->json(['status' => false, 'reason' => 'Gagal terhubung ke Fonnte: ' . $err]);
+            return response()->json($response->json() ?? ['status' => false, 'reason' => 'Respon server Fonnte tidak valid.']);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'reason' => 'Gagal terhubung ke Fonnte: '.$e->getMessage()]);
         }
-        return response()->json(json_decode($response, true));
     }
 
     public function disconnectDevice(Request $request)
     {
         $token = $request->token;
-        if (!$token) {
+        if (! $token) {
             return response()->json(['status' => false, 'reason' => 'Token Fonnte tidak boleh kosong']);
         }
 
-        $curl = curl_init();
-        curl_setopt_array($curl, array(
-            CURLOPT_URL => 'https://api.fonnte.com/disconnect',
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => '',
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 30,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => 'POST',
-            CURLOPT_HTTPHEADER => array(
-                'Authorization: ' . $token
-            ),
-        ));
+        try {
+            $response = Http::timeout(15)->withHeaders([
+                'Authorization' => $token,
+            ])->post('https://api.fonnte.com/disconnect');
 
-        $response = curl_exec($curl);
-        $err = curl_error($curl);
-        curl_close($curl);
-
-        if ($err) {
-            return response()->json(['status' => false, 'reason' => 'Gagal terhubung ke Fonnte: ' . $err]);
+            return response()->json($response->json() ?? ['status' => false, 'reason' => 'Respon server Fonnte tidak valid.']);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'reason' => 'Gagal terhubung ke Fonnte: '.$e->getMessage()]);
         }
-        return response()->json(json_decode($response, true));
     }
 
     public function getQr(Request $request)
     {
         $token = $request->token;
-        if (!$token) {
+        if (! $token) {
             return response()->json(['status' => false, 'reason' => 'Token Fonnte tidak boleh kosong']);
         }
 
-        $curl = curl_init();
-        curl_setopt_array($curl, array(
-            CURLOPT_URL => 'https://api.fonnte.com/qr',
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => '',
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 30,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => 'POST',
-            CURLOPT_HTTPHEADER => array(
-                'Authorization: ' . $token
-            ),
-        ));
+        try {
+            $response = Http::timeout(15)->withHeaders([
+                'Authorization' => $token,
+            ])->post('https://api.fonnte.com/qr');
 
-        $response = curl_exec($curl);
-        curl_close($curl);
+            return response()->json($response->json() ?? ['status' => false, 'reason' => 'Respon server Fonnte tidak valid.']);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'reason' => 'Gagal terhubung ke Fonnte: '.$e->getMessage()]);
+        }
+    }
 
-        return response()->json(json_decode($response, true));
+    public function sendTest(Request $request, FonnteService $fonnteService)
+    {
+        $request->validate([
+            'number' => ['required', 'string', 'max:25'],
+            'message' => ['required', 'string', 'max:1600'],
+        ]);
+
+        $number = preg_replace('/[^0-9]/', '', $request->number);
+
+        if ($number === '') {
+            return response()->json(['status' => false, 'reason' => 'Nomor tujuan tidak valid.']);
+        }
+
+        if (str_starts_with($number, '0')) {
+            $number = '62'.substr($number, 1);
+        } elseif (str_starts_with($number, '8')) {
+            $number = '62'.$number;
+        }
+
+        $result = $fonnteService->sendWithDetails($number, $request->message);
+
+        if (! $result['status']) {
+            $rawReason = $result['reason'] ?? '';
+            $friendlyReason = 'Gagal mengirim pesan via Fonnte.';
+
+            if (str_contains(strtolower($rawReason), 'disconnected') || str_contains(strtolower($rawReason), 'not connected')) {
+                $friendlyReason = 'Perangkat WhatsApp berstatus disconnected (belum terhubung). Silakan scan QR code terlebih dahulu melalui tombol "Scan Device / QR".';
+            } elseif (str_contains(strtolower($rawReason), 'expired')) {
+                $friendlyReason = 'Masa aktif perangkat di Fonnte telah habis (device expired). Silakan aktifkan/perpanjang perangkat di dashboard Fonnte.';
+            } elseif (str_contains(strtolower($rawReason), 'token') && str_contains(strtolower($rawReason), 'invalid')) {
+                $friendlyReason = 'Token API Fonnte tidak valid atau belum terdaftar.';
+            } elseif (! empty($rawReason)) {
+                $friendlyReason = $rawReason;
+            }
+
+            return response()->json([
+                'status' => false,
+                'reason' => $friendlyReason,
+            ]);
+        }
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Pesan uji coba berhasil dikirim ke '.$number,
+        ]);
     }
 }

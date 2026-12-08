@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Carbon\Carbon;
 
 class AttendanceRule extends Model
 {
@@ -28,10 +28,32 @@ class AttendanceRule extends Model
     {
         // Get Indonesian day name (Senin, Selasa, etc)
         $todayName = Carbon::now()->locale('id')->translatedFormat('l');
-        
+
         return self::where('day_name', $todayName)
-                   ->where('shift', $shift)
-                   ->where('is_active', true)
-                   ->first();
+            ->where('shift', $shift)
+            ->where('is_active', true)
+            ->first();
+    }
+
+    /**
+     * Determine check-in status ("hadir"|"terlambat") for a given server time.
+     *
+     * Lateness is judged in whole minutes relative to the minute of
+     * late_threshold_time, so a tap that lands on the exact batas-telat minute
+     * (e.g. 06:30:59 vs batas 06:30) is still on time. This avoids flagging
+     * students as late just because they tap a few seconds after the threshold
+     * or because the device clock drifts a little.
+     */
+    public function checkinStatus(string $time): string
+    {
+        $threshold = Carbon::parse($this->late_threshold_time)->startOfMinute();
+
+        if (! Carbon::parse($time)->startOfMinute()->gt($threshold)) {
+            return 'hadir';
+        }
+
+        $minutesLate = (int) $threshold->diffInMinutes(Carbon::parse($time)->startOfMinute());
+
+        return $minutesLate > (int) $this->late_tolerance_minutes ? 'terlambat' : 'hadir';
     }
 }

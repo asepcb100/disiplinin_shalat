@@ -32,25 +32,43 @@
                             @error('year_label') <p class="text-xs text-red-500 mt-1 font-bold">{{ $message }}</p> @enderror
                         </div>
 
-                        <div>
-                            <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Semester <span class="text-red-500">*</span></label>
-                            <select name="semester" class="w-full bg-gray-50 border-transparent rounded-xl px-4 py-3 text-sm font-bold text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all">
-                                <option value="Ganjil" {{ old('semester', $academicYear->semester) == 'Ganjil' ? 'selected' : '' }}>Ganjil</option>
-                                <option value="Genap" {{ old('semester', $academicYear->semester) == 'Genap' ? 'selected' : '' }}>Genap</option>
-                            </select>
-                            @error('semester') <p class="text-xs text-red-500 mt-1 font-bold">{{ $message }}</p> @enderror
+                        <!-- Semester Ganjil -->
+                        <div class="p-4 bg-gray-50 rounded-2xl border border-gray-100">
+                            <p class="flex items-center gap-2 text-[10px] font-black text-gray-700 uppercase tracking-wider mb-3">
+                                <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                                Semester Ganjil
+                            </p>
+                            <div class="flex gap-3">
+                                <div class="flex-1">
+                                    <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Mulai <span class="text-red-500">*</span></label>
+                                    <input type="date" name="ganjil_start" value="{{ old('ganjil_start', $academicYear->ganjil_start?->format('Y-m-d')) }}" class="w-full bg-white border-transparent rounded-xl px-4 py-3 text-sm font-bold text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all">
+                                    @error('ganjil_start') <p class="text-xs text-red-500 mt-1 font-bold">{{ $message }}</p> @enderror
+                                </div>
+                                <div class="flex-1">
+                                    <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Selesai <span class="text-red-500">*</span></label>
+                                    <input type="date" name="ganjil_end" value="{{ old('ganjil_end', $academicYear->ganjil_end?->format('Y-m-d')) }}" class="w-full bg-white border-transparent rounded-xl px-4 py-3 text-sm font-bold text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all">
+                                    @error('ganjil_end') <p class="text-xs text-red-500 mt-1 font-bold">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="flex gap-3">
-                            <div class="flex-1">
-                                <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Tanggal Mulai <span class="text-red-500">*</span></label>
-                                <input type="date" name="start_date" value="{{ old('start_date', $academicYear->start_date ? $academicYear->start_date->format('Y-m-d') : '') }}" class="w-full bg-gray-50 border-transparent rounded-xl px-4 py-3 text-sm font-bold text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all">
-                                @error('start_date') <p class="text-xs text-red-500 mt-1 font-bold">{{ $message }}</p> @enderror
-                            </div>
-                            <div class="flex-1">
-                                <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Tanggal Selesai <span class="text-red-500">*</span></label>
-                                <input type="date" name="end_date" value="{{ old('end_date', $academicYear->end_date ? $academicYear->end_date->format('Y-m-d') : '') }}" class="w-full bg-gray-50 border-transparent rounded-xl px-4 py-3 text-sm font-bold text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all">
-                                @error('end_date') <p class="text-xs text-red-500 mt-1 font-bold">{{ $message }}</p> @enderror
+                        <!-- Semester Genap -->
+                        <div class="p-4 bg-gray-50 rounded-2xl border border-gray-100">
+                            <p class="flex items-center gap-2 text-[10px] font-black text-gray-700 uppercase tracking-wider mb-3">
+                                <span class="w-1.5 h-1.5 rounded-full bg-pink-500"></span>
+                                Semester Genap
+                            </p>
+                            <div class="flex gap-3">
+                                <div class="flex-1">
+                                    <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Mulai <span class="text-red-500">*</span></label>
+                                    <input type="date" name="genap_start" value="{{ old('genap_start', $academicYear->genap_start?->format('Y-m-d')) }}" class="w-full bg-white border-transparent rounded-xl px-4 py-3 text-sm font-bold text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all">
+                                    @error('genap_start') <p class="text-xs text-red-500 mt-1 font-bold">{{ $message }}</p> @enderror
+                                </div>
+                                <div class="flex-1">
+                                    <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Selesai <span class="text-red-500">*</span></label>
+                                    <input type="date" name="genap_end" value="{{ old('genap_end', $academicYear->genap_end?->format('Y-m-d')) }}" class="w-full bg-white border-transparent rounded-xl px-4 py-3 text-sm font-bold text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all">
+                                    @error('genap_end') <p class="text-xs text-red-500 mt-1 font-bold">{{ $message }}</p> @enderror
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -66,8 +84,8 @@
                         <label class="flex items-center gap-3 p-4 bg-gray-50 rounded-xl cursor-pointer hover:bg-purple-50 border border-transparent transition-colors">
                             <input type="checkbox" name="is_active" value="1" {{ old('is_active', $academicYear->is_active) ? 'checked' : '' }} class="w-5 h-5 text-purple-600 bg-white border-gray-300 rounded focus:ring-purple-500 focus:ring-2">
                             <div>
-                                <span class="block text-sm font-black text-gray-900">Jadikan Periode Aktif</span>
-                                <span class="block text-[11px] font-bold text-gray-500 mt-0.5">Tahun pelajaran ini akan digunakan sebagai default di seluruh sistem (menonaktifkan tahun lain)</span>
+                                <span class="block text-sm font-black text-gray-900">Jadikan Tahun Pelajaran Aktif</span>
+                                <span class="block text-[11px] font-bold text-gray-500 mt-0.5 leading-relaxed">Semester Ganjil tahun ini akan menjadi periode berjalan, dan tahun pelajaran lain otomatis dinonaktifkan.</span>
                             </div>
                         </label>
                     </div>

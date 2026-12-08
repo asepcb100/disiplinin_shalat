@@ -55,11 +55,9 @@
     @stack('styles')
 </head>
 
-<body class="font-sans antialiased text-gray-900 bg-[#ebf2f6] min-h-screen">
+<body class="font-sans antialiased text-gray-900 bg-[#f8fafc] min-h-screen flex flex-col">
 
-    <div class="w-full max-w-7xl mx-auto">
-        {{ $slot }}
-    </div>
+    {{ $slot }}
 
     @stack('scripts')
 </body>

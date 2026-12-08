@@ -5,32 +5,45 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRuleController;
 use App\Http\Controllers\ClassRoomController;
+use App\Http\Controllers\DisciplineStageController;
+use App\Http\Controllers\DocManagementController;
 use App\Http\Controllers\DocumentationController;
 use App\Http\Controllers\DutyScheduleController;
+use App\Http\Controllers\ElectionCandidateController;
+use App\Http\Controllers\ElectionPeriodController;
+use App\Http\Controllers\ElectionVoteController;
+use App\Http\Controllers\ExamTypeController;
 use App\Http\Controllers\ExtracurricularAttendanceDashboardController;
 use App\Http\Controllers\ExtracurricularController;
 use App\Http\Controllers\ExtracurricularSessionController;
 use App\Http\Controllers\GateScanController;
 use App\Http\Controllers\GpsAttendanceController;
+use App\Http\Controllers\HolidayController;
 use App\Http\Controllers\HomeVisitController;
 use App\Http\Controllers\LiveMonitoringController;
 use App\Http\Controllers\ParentController;
 use App\Http\Controllers\PembinaEkskulController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\RewardCategoryController;
 use App\Http\Controllers\RfidAttendanceController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SanctionController;
 use App\Http\Controllers\ScheduleController;
+use App\Http\Controllers\ScholarshipController;
 use App\Http\Controllers\SchoolProfileController;
 use App\Http\Controllers\StudentCardController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentGpsController;
 use App\Http\Controllers\StudentPanelController;
+use App\Http\Controllers\StudentRewardController;
+use App\Http\Controllers\StudentScholarshipController;
 use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\TeacherAttendanceController;
 use App\Http\Controllers\TeacherController;
+use App\Http\Controllers\TeacherGradeController;
 use App\Http\Controllers\TeacherPanelController;
 use App\Http\Controllers\TeachingJournalController;
 use App\Http\Controllers\TimeSlotController;
@@ -39,23 +52,32 @@ use App\Http\Controllers\ViolationCategoryController;
 use App\Http\Controllers\ViolationController;
 use App\Http\Controllers\WalikelasController;
 use App\Http\Controllers\WhatsappGatewayController;
+use App\Models\AcademicPeriod;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
 use App\Models\AttendanceRule;
 use App\Models\ClassRoom;
 use App\Models\DutyLog;
 use App\Models\DutySchedule;
+use App\Models\Exam;
 use App\Models\Extracurricular;
 use App\Models\ExtracurricularSession;
 use App\Models\HomeVisit;
 use App\Models\Sanction;
 use App\Models\ScheduleEntry;
+use App\Models\SchoolProfile;
 use App\Models\Student;
 use App\Models\StudentExtracurricular;
+use App\Models\StudentGrade;
+use App\Models\StudentPoint;
+use App\Models\StudentReward;
+use App\Models\StudentScholarship;
 use App\Models\Teacher;
 use App\Models\TeacherAttendance;
 use App\Models\TeacherSubject;
 use App\Models\Violation;
+use App\Services\DayStatusService;
+use App\Services\StudentPointService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Route;
 
@@ -79,29 +101,46 @@ Route::get('/info/pelanggaran', [PublicController::class, 'pelanggaran'])->name(
 Route::get('/info/kunjungan', [PublicController::class, 'kunjungan'])->name('public.kunjungan');
 
 // Public gate scan & QR scan (tanpa login)
-Route::get('/scan', function () {
+Route::get('/scan', function (DayStatusService $dayStatus) {
+    $status = $dayStatus->status();
+
+    if ($status['closed']) {
+        return view('public.closed', compact('status'));
+    }
+
     $todayName = Carbon::now()->locale('id')->translatedFormat('l');
     $rules = AttendanceRule::where('day_name', $todayName)->where('is_active', true)->get();
+    $schoolProfile = SchoolProfile::first();
 
-    return view('public.gate-scan', compact('rules'));
+    return view('public.gate-scan', compact('rules', 'schoolProfile'));
 })->name('public.gate-scan');
 
-Route::get('/scan-qr', function () {
+Route::get('/scan-qr', function (DayStatusService $dayStatus) {
+    $status = $dayStatus->status();
+
+    if ($status['closed']) {
+        return view('public.closed', compact('status'));
+    }
+
     $todayName = Carbon::now()->locale('id')->translatedFormat('l');
     $rules = AttendanceRule::where('day_name', $todayName)->where('is_active', true)->get();
+    $schoolProfile = SchoolProfile::first();
 
-    return view('public.qr-scan', compact('rules'));
+    return view('public.qr-scan', compact('rules', 'schoolProfile'));
 })->name('public.qr-scan');
 
 Route::get('/scan/logs', [GateScanController::class, 'logs'])->name('public.gate-scan.logs');
+Route::get('/scan/qr-logs', [GateScanController::class, 'qrLogs'])->name('public.qr-scan.logs');
 
 Route::get('/live-monitoring', [LiveMonitoringController::class, 'index'])->name('live-monitoring.index');
 Route::get('/live-monitoring/data', [LiveMonitoringController::class, 'data'])->name('live-monitoring.data');
+Route::get('/live-monitoring/export-matrix', [LiveMonitoringController::class, 'exportMatrix'])->name('live-monitoring.export-matrix');
 Route::post('gate-scan/process', [GateScanController::class, 'scan'])->name('gate-scan.process');
 
 // Live Monitoring Presensi Siswa (RFID, Kartu, GPS/Maps) - public tanpa login
 Route::get('live-monitoring', [LiveMonitoringController::class, 'index'])->name('live-monitoring.index');
 Route::get('live-monitoring/data', [LiveMonitoringController::class, 'data'])->name('live-monitoring.data');
+Route::get('live-monitoring/export-matrix', [LiveMonitoringController::class, 'exportMatrix'])->name('live-monitoring.export-matrix');
 Route::get('live-monitoring/maps', [LiveMonitoringController::class, 'maps'])->name('live-monitoring.maps');
 Route::get('live-monitoring/maps/data', [LiveMonitoringController::class, 'mapsData'])->name('live-monitoring.maps-data');
 
@@ -121,36 +160,93 @@ Route::get('/dashboard', function () {
         $userRoles = [$roleModel->display_name];
     }
 
-    $activeAcademic = AcademicYear::where('is_active', true)->first();
+    $activePeriod = AcademicPeriod::current();
+    // Blade still reads the year label off the academic year; the owning agent
+    // switches the view over to the period.
+    $activeAcademic = $activePeriod?->academicYear;
 
     $stats = [
         'activeAcademic' => $activeAcademic,
+        'activePeriod' => $activePeriod,
     ];
 
     $recentViolations = collect();
     $recentAttendances = collect();
     $recentHomeVisits = collect();
+    $criticalViolations = collect();
+    $topStudentsLeaderboard = collect();
+    $schoolProfile = SchoolProfile::first();
 
-    if (in_array($roleName, ['admin'])) {
+    $isAdmin = in_array(strtolower($roleName), ['admin', 'administrator', 'super_admin']) || (isset($user) && ($user->hasRole('admin') || $user->hasRole('administrator')));
+
+    if ($isAdmin) {
         $stats['teachers'] = Teacher::count();
         $stats['students'] = Student::count();
         $stats['classes'] = ClassRoom::count();
         $stats['violations'] = Violation::count();
         $stats['sanctions'] = Sanction::where('status', 'diproses')->count();
+        $stats['extracurriculars'] = Extracurricular::count();
 
-        $recentViolations = Violation::with(['student', 'category'])
+        // Reward & Positive Reinforcement Stats
+        $stats['totalRewardsCount'] = StudentReward::count();
+        $stats['totalPointsAwarded'] = (int) StudentReward::sum('point_awarded');
+        $stats['topScoringStudentsCount'] = StudentPoint::where('remaining_point', '>', 100)->count();
+        $stats['highestStudentScore'] = StudentPoint::max('remaining_point') ?? 100;
+
+        // Pelaksanaan Ujian & Nilai Guru Stats
+        $stats['totalExamsCount'] = Exam::count();
+        $stats['publishedExamsCount'] = Exam::where('status', 'published')->count();
+        $stats['totalGradesCount'] = StudentGrade::count();
+
+        $stats['todayAttendanceCount'] = Attendance::whereDate('date', today())->count();
+        $stats['todayHadir'] = Attendance::whereDate('date', today())->where('status', 'hadir')->count();
+        $stats['todayTerlambat'] = Attendance::whereDate('date', today())->where('status', 'terlambat')->count();
+        $stats['todayIzinSakit'] = Attendance::whereDate('date', today())->whereIn('status', ['izin', 'sakit'])->count();
+        $stats['todayAlpa'] = Attendance::whereDate('date', today())->where('status', 'alpa')->count();
+        $stats['totalTeachersPresent'] = TeacherAttendance::whereDate('date', today())->whereNotNull('check_in_time')->count();
+
+        $stats['disciplinePoints'] = [
+            'prestasi' => StudentPoint::where('remaining_point', '>', 100)->count(),
+            'safe' => StudentPoint::whereBetween('remaining_point', [70, 100])->count(),
+            'warning' => StudentPoint::whereBetween('remaining_point', [40, 69])->count(),
+            'danger' => StudentPoint::whereBetween('remaining_point', [1, 39])->count(),
+            'critical' => StudentPoint::where('remaining_point', '<=', 0)->count(),
+        ];
+
+        $recentViolations = Violation::with(['student.classRoom', 'category'])
             ->orderByDesc('date')
-            ->limit(5)
-            ->get();
-
-        $recentAttendances = Attendance::with(['student', 'classRoom'])
-            ->where('date', now()->toDateString())
             ->orderByDesc('created_at')
             ->limit(5)
             ->get();
 
-        $recentHomeVisits = HomeVisit::with(['student.classRoom'])
+        $criticalViolations = Violation::with(['student.classRoom', 'student.currentPoint.stage', 'category', 'academicPeriod'])
+            ->orderByDesc('point_deducted')
+            ->orderByDesc('date')
+            ->limit(10)
+            ->get();
+
+        $recentAttendances = Attendance::with(['student.classRoom', 'classRoom'])
+            ->whereDate('date', today())
             ->orderByDesc('created_at')
+            ->limit(5)
+            ->get();
+
+        if ($recentAttendances->isEmpty()) {
+            $recentAttendances = Attendance::with(['student.classRoom', 'classRoom'])
+                ->orderByDesc('created_at')
+                ->limit(5)
+                ->get();
+        }
+
+        $recentHomeVisits = HomeVisit::with(['student.classRoom', 'conductor'])
+            ->orderByDesc('created_at')
+            ->limit(10)
+            ->get();
+
+        $topStudentsLeaderboard = StudentPoint::with(['student.classRoom'])
+            ->whereHas('student')
+            ->orderByDesc('remaining_point')
+            ->orderByDesc('points_rewarded')
             ->limit(10)
             ->get();
     } elseif (in_array($roleName, ['teacher', 'Wakasis', 'walikelas', 'Guru Piket'])) {
@@ -175,7 +271,7 @@ Route::get('/dashboard', function () {
                 ->toArray();
 
             $homeroomClassId = ClassRoom::where('homeroom_teacher_id', $teacher->id)
-                ->where('academic_year_id', $activeAcademic?->id)
+                ->where('academic_period_id', $activePeriod?->id)
                 ->value('id');
 
             if ($homeroomClassId) {
@@ -198,11 +294,11 @@ Route::get('/dashboard', function () {
 
             // Today's teaching schedule
             $todaySchedule = collect();
-            if ($activeAcademic && $todayDayNum) {
+            if ($activePeriod && $todayDayNum) {
                 $entries = ScheduleEntry::with(['subject', 'schedule.classRoom', 'timeSlot'])
                     ->where('teacher_id', $teacher->id)
                     ->where('day_of_week', $todayDayNum)
-                    ->whereHas('schedule', fn ($q) => $q->where('academic_year_id', $activeAcademic->id))
+                    ->whereHas('schedule', fn ($q) => $q->where('academic_period_id', $activePeriod->id))
                     ->get();
                 $todaySchedule = $entries->sortBy('timeSlot.sequence')->values();
             }
@@ -213,12 +309,12 @@ Route::get('/dashboard', function () {
                 $todayDuties = DutySchedule::with('logs.student.classRoom')
                     ->where('teacher_id', $teacher->id)
                     ->where('day_of_week', $todayDayStr)
-                    ->where('academic_year_id', $activeAcademic?->id)
+                    ->where('academic_period_id', $activePeriod?->id)
                     ->get();
                 $stats['todayDutiesCount'] = $todayDuties->count();
 
                 $stats['todayLogsCount'] = DutyLog::whereHas('schedule', fn ($q) => $q->where('teacher_id', $teacher->id)
-                    ->where('academic_year_id', $activeAcademic?->id)
+                    ->where('academic_period_id', $activePeriod?->id)
                 )->count();
             }
 
@@ -248,32 +344,58 @@ Route::get('/dashboard', function () {
             // Pembina Ekskul: stats for coached extracurriculars
             $isPembinaEkskul = $teacher && Extracurricular::where('coach_teacher_id', $teacher->id)
                 ->where('is_active', true)
-                ->when($activeAcademic, fn ($q) => $q->where('academic_year_id', $activeAcademic->id))
+                ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
                 ->exists();
             $stats['isPembinaEkskul'] = $isPembinaEkskul;
 
             if ($isPembinaEkskul) {
                 $myEkskulIds = Extracurricular::where('coach_teacher_id', $teacher->id)
                     ->where('is_active', true)
-                    ->when($activeAcademic, fn ($q) => $q->where('academic_year_id', $activeAcademic->id))
+                    ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
                     ->pluck('id');
 
                 $stats['myEkskulCount'] = $myEkskulIds->count();
                 $stats['myEkskulStudentsCount'] = StudentExtracurricular::whereIn('extracurricular_id', $myEkskulIds)
                     ->where('status', 'aktif')
-                    ->when($activeAcademic, fn ($q) => $q->where('academic_year_id', $activeAcademic->id))
+                    ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
                     ->count();
                 $stats['myEkskulTodaySessions'] = ExtracurricularSession::whereIn('extracurricular_id', $myEkskulIds)
                     ->where('date', now()->toDateString())
                     ->count();
             }
         }
+
+        // Teacher reward and exam statistics
+        $stats['myRewardsCount'] = StudentReward::where('awarded_by', $user->id)->count();
+        $stats['myPointsAwarded'] = (int) StudentReward::where('awarded_by', $user->id)->sum('point_awarded');
+        $stats['topScoringStudentsCount'] = StudentPoint::where('remaining_point', '>', 100)->count();
+
+        if (isset($teacher) && $teacher) {
+            $stats['myExamsCount'] = Exam::where('teacher_id', $teacher->id)->count();
+            $stats['myPublishedExamsCount'] = Exam::where('teacher_id', $teacher->id)->where('status', 'published')->count();
+            $stats['myGradedStudentsCount'] = StudentGrade::whereHas('exam', fn ($q) => $q->where('teacher_id', $teacher->id))->count();
+        }
+
+        $topStudentsLeaderboard = StudentPoint::with(['student.classRoom'])
+            ->whereHas('student')
+            ->orderByDesc('remaining_point')
+            ->orderByDesc('points_rewarded')
+            ->limit(10)
+            ->get();
     } elseif ($roleName === 'student') {
         $student = $user->student;
 
         if ($student) {
+            $activeYear = AcademicYear::active();
+            $studentPoint = $student->points()->where('academic_year_id', $activeYear?->id)->with('stage')->first();
+            if (! $studentPoint && $activeYear) {
+                $studentPoint = app(StudentPointService::class)->initializeForStudent($student, $activeYear);
+                $studentPoint->load('stage');
+            }
+            $stats['studentPoint'] = $studentPoint;
             $stats['myViolations'] = Violation::where('student_id', $student->id)->count();
-            $stats['myTotalPoints'] = Violation::where('student_id', $student->id)->sum('point_deducted');
+            $stats['myTotalPoints'] = $studentPoint ? $studentPoint->points_deducted : (int) Violation::where('student_id', $student->id)->sum('point_deducted');
+            $stats['myRemainingPoints'] = $studentPoint ? $studentPoint->remaining_point : (100 - $stats['myTotalPoints']);
             $stats['mySanctions'] = Sanction::where('student_id', $student->id)->where('status', 'diproses')->count();
 
             $stats['attendanceSummary'] = Attendance::where('student_id', $student->id)
@@ -300,10 +422,10 @@ Route::get('/dashboard', function () {
                 'senin' => 1, 'selasa' => 2, 'rabu' => 3, 'kamis' => 4, 'jumat' => 5, 'sabtu' => 6, default => 0,
             };
             $todaySchedule = collect();
-            if ($todayDayNum > 0 && $activeAcademic && $student->class_id) {
+            if ($todayDayNum > 0 && $activePeriod && $student->class_id) {
                 $todaySchedule = ScheduleEntry::with(['subject', 'teacher.user', 'timeSlot'])
                     ->join('time_slots', 'time_slots.id', '=', 'schedule_entries.time_slot_id')
-                    ->whereHas('schedule', fn ($q) => $q->where('class_id', $student->class_id)->where('academic_year_id', $activeAcademic->id))
+                    ->whereHas('schedule', fn ($q) => $q->where('class_id', $student->class_id)->where('academic_period_id', $activePeriod->id))
                     ->where('day_of_week', $todayDayNum)
                     ->select('schedule_entries.*')
                     ->orderBy('time_slots.sequence')
@@ -315,14 +437,50 @@ Route::get('/dashboard', function () {
             $shift = $student->classRoom->shift ?? 'full';
             $stats['todayRule'] = AttendanceRule::getTodayRule($shift);
             $stats['todayAttendance'] = Attendance::where('student_id', $student->id)
-                ->where('date', now()->toDateString())
+                ->whereDate('date', today())
                 ->first();
+
+            // Reward & Positive Reinforcement stats
+            $stats['myRewardsCount'] = StudentReward::where('student_id', $student->id)->count();
+            $stats['myRewardPoints'] = (int) ($studentPoint?->points_rewarded ?? StudentReward::where('student_id', $student->id)->sum('point_awarded'));
+            $stats['myRank'] = StudentPoint::where('remaining_point', '>', $stats['myRemainingPoints'])->count() + 1;
+            $stats['totalStudentsInLeaderboard'] = StudentPoint::count();
+
+            // Recent rewards
+            $stats['recentRewards'] = StudentReward::with('category')
+                ->where('student_id', $student->id)
+                ->orderByDesc('date')
+                ->limit(5)
+                ->get();
+
+            // Scholarships
+            $stats['myScholarships'] = StudentScholarship::with(['scholarship', 'academicYear'])
+                ->where('student_id', $student->id)
+                ->orderByDesc('received_date')
+                ->get();
+            $stats['myScholarshipsCount'] = $stats['myScholarships']->count();
+            $stats['myTotalScholarshipAmount'] = (float) $stats['myScholarships']->sum('amount');
+
+            // Top Students Leaderboard for Student View
+            $topStudentsLeaderboard = StudentPoint::with(['student.classRoom'])
+                ->whereHas('student')
+                ->orderByDesc('remaining_point')
+                ->orderByDesc('points_rewarded')
+                ->limit(10)
+                ->get();
         }
     } elseif ($roleName === 'bk') {
         $stats['students'] = Student::count();
         $stats['totalViolations'] = Violation::count();
         $stats['pendingSanctions'] = Sanction::where('status', 'diproses')->count();
         $stats['classes'] = ClassRoom::count();
+
+        $stats['disciplinePoints'] = [
+            'safe' => StudentPoint::where('remaining_point', '>=', 70)->count(),
+            'warning' => StudentPoint::whereBetween('remaining_point', [40, 69])->count(),
+            'danger' => StudentPoint::whereBetween('remaining_point', [1, 39])->count(),
+            'critical' => StudentPoint::where('remaining_point', '<=', 0)->count(),
+        ];
 
         $recentViolations = Violation::with(['student', 'category'])
             ->orderByDesc('date')
@@ -340,7 +498,7 @@ Route::get('/dashboard', function () {
             ->limit(10)
             ->get();
     } elseif ($roleName === 'parent') {
-        $children = $user->children()->with(['classRoom'])->get();
+        $children = $user->children()->with(['classRoom', 'currentPoint.stage'])->get();
         $stats['childrenCount'] = $children->count();
 
         $childIds = $children->pluck('id')->toArray();
@@ -382,7 +540,7 @@ Route::get('/dashboard', function () {
             ->get();
     }
 
-    return view('dashboard', compact('user', 'roleModel', 'roleName', 'userRoles', 'stats', 'recentViolations', 'recentAttendances', 'recentHomeVisits'));
+    return view('dashboard', compact('user', 'roleModel', 'roleName', 'userRoles', 'stats', 'recentViolations', 'recentAttendances', 'recentHomeVisits', 'criticalViolations', 'topStudentsLeaderboard', 'schoolProfile'));
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
@@ -391,6 +549,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // Jurnal Mengajar
+    Route::get('teaching-journals/export-pdf', [TeachingJournalController::class, 'exportPeriodPdf'])->name('teaching-journals.export-period-pdf');
+    Route::get('teaching-journals/{teachingJournal}/export-pdf', [TeachingJournalController::class, 'exportPdf'])->name('teaching-journals.export-pdf')->whereUuid('teachingJournal');
     Route::get('teaching-journals/data', [TeachingJournalController::class, 'data'])->name('teaching-journals.data');
     Route::resource('teaching-journals', TeachingJournalController::class);
     // Sanksi & Kunjungan Rumah
@@ -401,6 +561,7 @@ Route::middleware('auth')->group(function () {
 
         // Class Rooms (index + show)
         Route::get('class-rooms', [ClassRoomController::class, 'index'])->name('class-rooms.index');
+        Route::get('class-rooms/data', [ClassRoomController::class, 'data'])->name('class-rooms.data');
         Route::get('class-rooms/{class_room}', [ClassRoomController::class, 'show'])->name('class-rooms.show')->whereUuid('class_room');
     });
 
@@ -431,9 +592,36 @@ Route::middleware('auth')->group(function () {
 
     // Students (index + show accessible to all, CRUD admin only)
     Route::get('students', [StudentController::class, 'index'])->name('students.index');
+    Route::get('students/data', [StudentController::class, 'data'])->name('students.data');
     Route::get('students/{student}', [StudentController::class, 'show'])->name('students.show')->whereUuid('student');
     Route::get('students/{student}/preview-card', [StudentController::class, 'previewCard'])->name('students.preview-card')->whereUuid('student');
     Route::get('students/{student}/print-card', [StudentController::class, 'printCard'])->name('students.print-card')->whereUuid('student');
+    Route::get('students/{student}/academic-history', [StudentController::class, 'academicHistory'])->name('students.academic-history')->whereUuid('student');
+
+    // E-Vote OSIS
+    Route::get('evote', [ElectionVoteController::class, 'index'])->name('evote.index');
+    Route::post('evote', [ElectionVoteController::class, 'store'])->name('evote.store');
+    Route::get('evote/riwayat', [ElectionVoteController::class, 'history'])->name('evote.history');
+
+    // Penilaian Ujian oleh Guru (UH, UTS, UAS, Tugas, Praktik)
+    Route::get('teacher/grades/data', [TeacherGradeController::class, 'data'])->name('teacher.grades.data');
+    Route::get('teacher/grades', [TeacherGradeController::class, 'index'])->name('teacher.grades.index');
+    Route::get('teacher/grades/create', [TeacherGradeController::class, 'create'])->name('teacher.grades.create');
+    Route::post('teacher/grades', [TeacherGradeController::class, 'store'])->name('teacher.grades.store');
+    Route::get('teacher/grades/{id}/edit', [TeacherGradeController::class, 'edit'])->name('teacher.grades.edit');
+    Route::put('teacher/grades/{id}', [TeacherGradeController::class, 'update'])->name('teacher.grades.update');
+    Route::get('teacher/grades/{id}/data', [TeacherGradeController::class, 'studentGradesData'])->name('teacher.grades.detail.data');
+    Route::get('teacher/grades/{id}', [TeacherGradeController::class, 'show'])->name('teacher.grades.show');
+    Route::get('teacher/grades/{id}/template', [TeacherGradeController::class, 'downloadTemplate'])->name('teacher.grades.template');
+    Route::post('teacher/grades/{id}/upload', [TeacherGradeController::class, 'uploadGrades'])->name('teacher.grades.upload');
+    Route::post('teacher/grades/{id}/batch', [TeacherGradeController::class, 'saveGradesBatch'])->name('teacher.grades.batch');
+    Route::post('teacher/grades/{id}/publish', [TeacherGradeController::class, 'publish'])->name('teacher.grades.publish');
+
+    // Reward & Apresiasi Siswa (Positive Reinforcement)
+    Route::get('student-rewards/data', [StudentRewardController::class, 'data'])->name('student-rewards.data');
+    Route::get('student-rewards/leaderboard/data', [StudentRewardController::class, 'leaderboardData'])->name('student-rewards.leaderboard.data');
+    Route::get('student-rewards/leaderboard', [StudentRewardController::class, 'leaderboard'])->name('student-rewards.leaderboard');
+    Route::resource('student-rewards', StudentRewardController::class)->except(['show']);
 });
 
 // Admin only
@@ -443,11 +631,23 @@ Route::middleware(['auth', 'role:admin,administrator'])->group(function () {
         return view('master.index');
     })->name('master');
 
+    // Manajemen Dokumentasi Fitur & Panduan
+    Route::resource('docs-management', DocManagementController::class)->names([
+        'index' => 'admin.docs.index',
+        'create' => 'admin.docs.create',
+        'store' => 'admin.docs.store',
+        'edit' => 'admin.docs.edit',
+        'update' => 'admin.docs.update',
+        'destroy' => 'admin.docs.destroy',
+    ]);
+    Route::delete('docs-management/images/{image}', [DocManagementController::class, 'destroyImage'])->name('admin.docs.destroy-image');
+
     // Master Data
     Route::get('teachers/upload', [TeacherController::class, 'upload'])->name('teachers.upload');
     Route::get('teachers/upload/template', [TeacherController::class, 'downloadTemplate'])->name('teachers.upload.template');
     Route::post('teachers/upload/preview', [TeacherController::class, 'previewUpload'])->name('teachers.upload.preview');
     Route::get('teachers/upload/preview', fn () => redirect()->route('teachers.upload'));
+    Route::post('teachers/upload/preview/data', [TeacherController::class, 'previewData'])->name('teachers.upload.preview.data');
     Route::post('teachers/upload/import', [TeacherController::class, 'importUpload'])->name('teachers.upload.import');
     Route::get('teachers/upload/import', fn () => redirect()->route('teachers.upload'));
     Route::post('teachers/bulk-delete', [TeacherController::class, 'bulkDelete'])->name('teachers.bulk-delete');
@@ -456,20 +656,36 @@ Route::middleware(['auth', 'role:admin,administrator'])->group(function () {
     Route::post('teachers/{teacher}/subjects', [TeacherController::class, 'attachSubject'])->name('teachers.subjects.store');
     Route::put('teachers/{teacher}/subjects/{teacherSubject}', [TeacherController::class, 'updateSubject'])->name('teachers.subjects.update');
     Route::delete('teachers/{teacher}/subjects/{teacherSubject}', [TeacherController::class, 'detachSubject'])->name('teachers.subjects.destroy');
+    Route::post('academic-periods/{period}/clone', [AcademicYearController::class, 'clonePeriod'])->name('academic-years.clone.store');
+    Route::get('academic-periods/{period}/clone', [AcademicYearController::class, 'cloneForm'])->name('academic-years.clone');
     Route::resource('academic-years', AcademicYearController::class);
+
+    // Promosi Semester (Ganjil -> Genap, lalu Genap -> Ganjil tahun berikutnya)
+    Route::prefix('academic-periods/{period}/promotion')->name('academic-years.promotion.')->group(function () {
+        Route::get('/', [PromotionController::class, 'index'])->name('index');
+        Route::post('/preview', [PromotionController::class, 'preview'])->name('preview');
+        Route::post('/', [PromotionController::class, 'store'])->name('store');
+    });
+    Route::resource('holidays', HolidayController::class);
     Route::post('class-rooms/bulk-delete', [ClassRoomController::class, 'bulkDelete'])->name('class-rooms.bulk-delete');
     Route::resource('class-rooms', ClassRoomController::class)->except(['index', 'show']);
     Route::post('students/bulk-delete', [StudentController::class, 'bulkDelete'])->name('students.bulk-delete');
+    Route::delete('students/delete-all', [StudentController::class, 'deleteAll'])->name('students.delete-all');
     Route::resource('students', StudentController::class)->except(['index', 'show']);
     Route::get('students/upload', [StudentController::class, 'upload'])->name('students.upload');
     Route::get('students/upload/template', [StudentController::class, 'downloadTemplate'])->name('students.upload.template');
     Route::post('students/upload/preview', [StudentController::class, 'previewUpload'])->name('students.upload.preview');
     Route::get('students/upload/preview', fn () => redirect()->route('students.upload'));
+    Route::post('students/upload/preview/data', [StudentController::class, 'previewData'])->name('students.upload.preview.data');
     Route::post('students/upload/import', [StudentController::class, 'importUpload'])->name('students.upload.import');
     Route::get('students/upload/import', fn () => redirect()->route('students.upload'));
+    Route::get('students/photos/upload', [StudentController::class, 'photoUpload'])->name('students.photos.upload');
+    Route::post('students/photos/upload', [StudentController::class, 'photoImport'])->name('students.photos.import');
+    Route::get('students/photos/import', fn () => redirect()->route('students.photos.upload'));
     Route::post('subjects/bulk-delete', [SubjectController::class, 'bulkDelete'])->name('subjects.bulk-delete');
     Route::resource('subjects', SubjectController::class);
     Route::post('schedules/save-entry', [ScheduleController::class, 'saveEntry'])->name('schedules.save-entry');
+    Route::post('schedules/move-entry', [ScheduleController::class, 'moveEntry'])->name('schedules.move-entry');
     Route::get('schedules/slot-occupied', [ScheduleController::class, 'slotOccupied'])->name('schedules.slot-occupied');
     Route::post('schedules/check-conflict', [ScheduleController::class, 'checkConflict'])->name('schedules.check-conflict');
     Route::delete('schedules/delete-entry/{entry}', [ScheduleController::class, 'deleteEntry'])->name('schedules.delete-entry');
@@ -495,6 +711,7 @@ Route::middleware(['auth', 'role:admin,administrator'])->group(function () {
     Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
 
     // Orang Tua
+    Route::get('parents/data', [ParentController::class, 'data'])->name('parents.data');
     Route::get('parents', [ParentController::class, 'index'])->name('parents.index');
 
     // Profil Sekolah
@@ -507,6 +724,7 @@ Route::middleware(['auth', 'role:admin,administrator'])->group(function () {
     Route::post('whatsapp-gateway/device', [WhatsappGatewayController::class, 'checkDevice'])->name('whatsapp-gateway.device');
     Route::post('whatsapp-gateway/disconnect', [WhatsappGatewayController::class, 'disconnectDevice'])->name('whatsapp-gateway.disconnect');
     Route::post('whatsapp-gateway/qr', [WhatsappGatewayController::class, 'getQr'])->name('whatsapp-gateway.qr');
+    Route::post('whatsapp-gateway/test', [WhatsappGatewayController::class, 'sendTest'])->name('whatsapp-gateway.test');
 
     // Attendance Rules (RFID Time Settings)
     Route::get('attendance-rules', [AttendanceRuleController::class, 'index'])->name('attendance-rules.index');
@@ -514,6 +732,17 @@ Route::middleware(['auth', 'role:admin,administrator'])->group(function () {
 
     // Kategori Pelanggaran
     Route::resource('violation-categories', ViolationCategoryController::class);
+
+    // Master Kategori Reward Siswa
+    Route::get('reward-categories/data', [RewardCategoryController::class, 'data'])->name('reward-categories.data');
+    Route::resource('reward-categories', RewardCategoryController::class)->except(['create', 'show', 'edit']);
+
+    // Master Jenis Ujian (UH, UTS, UAS, Tugas, Praktik)
+    Route::get('exam-types/data', [ExamTypeController::class, 'data'])->name('exam-types.data');
+    Route::resource('exam-types', ExamTypeController::class)->except(['create', 'show', 'edit']);
+
+    // Tahapan Kategori Pembinaan & Disiplin
+    Route::resource('discipline-stages', DisciplineStageController::class);
 
     // Ekstrakurikuler
     Route::post('extracurriculars/{extracurricular}/enroll', [ExtracurricularController::class, 'enroll'])->name('extracurriculars.enroll');
@@ -560,14 +789,28 @@ Route::middleware(['auth', 'role:admin,administrator'])->group(function () {
     Route::get('rekap-presensi-guru', [TeacherAttendanceController::class, 'rekapIndex'])->name('admin.teacher-attendances.index');
     Route::get('rekap-presensi-guru/data', [TeacherAttendanceController::class, 'data'])->name('admin.teacher-attendances.data');
     Route::delete('rekap-presensi-guru/{teacherAttendance}', [TeacherAttendanceController::class, 'destroy'])->name('admin.teacher-attendances.destroy');
+
+    // E-Vote OSIS - Periode Pemilihan
+    Route::resource('election-periods', ElectionPeriodController::class);
+    Route::get('election-periods/{electionPeriod}/candidates/create', [ElectionCandidateController::class, 'create'])->name('election-candidates.create');
+    Route::post('election-periods/{electionPeriod}/candidates', [ElectionCandidateController::class, 'store'])->name('election-candidates.store');
+    Route::get('election-periods/{electionPeriod}/candidates/{candidate}/edit', [ElectionCandidateController::class, 'edit'])->name('election-candidates.edit');
+    Route::put('election-periods/{electionPeriod}/candidates/{candidate}', [ElectionCandidateController::class, 'update'])->name('election-candidates.update');
+    Route::delete('election-periods/{electionPeriod}/candidates/{candidate}', [ElectionCandidateController::class, 'destroy'])->name('election-candidates.destroy');
+
+    // E-Vote OSIS - Rekap & Hasil Suara
+    Route::get('evote/results', [ElectionVoteController::class, 'results'])->name('evote.results');
 });
 
 // Admin + BK + Guru + Guru Piket: Kesiswaan
-Route::middleware(['auth', 'role:admin,bk,teacher,Guru Piket'])->group(function () {
+Route::middleware(['auth', 'role:admin,bk,teacher,Guru Piket,Wakasis'])->group(function () {
     Route::post('violations/bulk-delete', [ViolationController::class, 'bulkDelete'])->name('violations.bulk-delete');
     Route::resource('violations', ViolationController::class);
     Route::post('sanctions/bulk-delete', [SanctionController::class, 'bulkDelete'])->name('sanctions.bulk-delete');
     Route::resource('sanctions', SanctionController::class);
+    Route::resource('scholarships', StudentScholarshipController::class);
+    Route::resource('scholarship-programs', ScholarshipController::class)->parameters(['scholarship-programs' => 'scholarship']);
+    Route::get('attendances/data', [AttendanceController::class, 'data'])->name('attendances.data');
     Route::get('attendances/students-by-class/{classRoom}', [AttendanceController::class, 'studentsByClass'])->name('attendances.students-by-class');
     Route::post('attendances/bulk-delete', [AttendanceController::class, 'bulkDelete'])->name('attendances.bulk-delete');
     Route::resource('attendances', AttendanceController::class);
@@ -598,6 +841,8 @@ Route::middleware(['auth', 'role:student'])->prefix('student')->name('student.')
     Route::get('/absensi', [StudentPanelController::class, 'absensi'])->name('absensi');
     Route::get('/pelanggaran', [StudentPanelController::class, 'pelanggaran'])->name('pelanggaran');
     Route::get('/sanksi', [StudentPanelController::class, 'sanksi'])->name('sanksi');
+    Route::get('/reward', [StudentPanelController::class, 'reward'])->name('reward');
+    Route::get('/beasiswa', [StudentPanelController::class, 'beasiswa'])->name('beasiswa');
     Route::get('/kartu-digital', [StudentPanelController::class, 'kartuDigital'])->name('kartu-digital');
 
     // GPS Attendance
@@ -614,6 +859,8 @@ Route::middleware(['auth', 'role:admin,bk,teacher,Wakasis,walikelas'])->prefix('
     Route::get('/export/absensi', [ReportController::class, 'exportAttendance'])->name('export.attendance');
     Route::get('/export/manual', [ReportController::class, 'exportManual'])->name('export.manual');
     Route::get('/export/rfid', [ReportController::class, 'exportRfid'])->name('export.rfid');
+    Route::get('/export/qr', [ReportController::class, 'exportQr'])->name('export.qr');
+    Route::get('/export/gps', [ReportController::class, 'exportGps'])->name('export.gps');
     Route::get('/export/ekstrakurikuler', [ReportController::class, 'exportExtracurricular'])->name('export.extracurricular');
     Route::get('/export/pelanggaran', [ReportController::class, 'exportViolations'])->name('export.violations');
     Route::get('/export/sanksi', [ReportController::class, 'exportSanctions'])->name('export.sanctions');

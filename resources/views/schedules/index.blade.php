@@ -136,13 +136,28 @@
                                         <template x-if="!slot.is_break">
                                             <template x-for="schedule in schedules" :key="schedule.id">
                                                 <td class="p-1 border-r border-gray-100 align-top h-full" style="width: 140px; min-width: 140px; max-width: 140px;">
-                                                    <div class="slot-cell h-full w-full rounded-lg cursor-pointer transition-all min-h-[64px]" @click="openPopover(dayKey, slot, schedule, $event)">
+                                                    <div class="slot-cell h-full w-full rounded-lg cursor-pointer transition-all min-h-[64px]"
+                                                         :class="{ 'ring-2 ring-purple-400 ring-offset-1 bg-purple-50/40': dragOverKey === dayKey + '_' + slot.id + '_' + schedule.id }"
+                                                         @click="openPopover(dayKey, slot, schedule, $event)"
+                                                         @dragover.prevent="onDragOver(dayKey, slot, schedule)"
+                                                         @dragleave="onDragLeave(dayKey, slot, schedule)"
+                                                         @drop.prevent="onDrop(dayKey, slot, schedule)">
                                                         <!-- Filled -->
                                                         <template x-if="getEntry(dayKey, slot.id, schedule.id)">
-                                                            <div class="h-full w-full rounded-lg p-2 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group" 
+                                                            <div class="h-full w-full rounded-lg p-2 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group"
+                                                                 draggable="true"
+                                                                 @dragstart="onDragStart($event, dayKey, slot, schedule)"
+                                                                 @dragend="onDragEnd()"
                                                                  :style="'background-color: ' + (getEntry(dayKey, slot.id, schedule.id).subject_color || '#6366f1') + '15; border-left: 3px solid ' + (getEntry(dayKey, slot.id, schedule.id).subject_color || '#6366f1')">
                                                                 
-                                                                <div class="flex flex-col gap-0.5">
+                                                                <!-- Hand cursor on hover: signals the entry can be dragged -->
+                                                                <span class="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none z-10">
+                                                                    <svg class="w-4 h-4 text-gray-500 drop-shadow-sm" fill="currentColor" viewBox="0 0 24 24">
+                                                                        <path d="M9 11V5.5a1.5 1.5 0 013 0V11m0-.5V4.5a1.5 1.5 0 013 0V11m0-.5V6.5a1.5 1.5 0 013 0V14a7 7 0 01-7 7h-1.5a6 6 0 01-4.76-2.34l-3.2-4a1.5 1.5 0 012.34-1.86L9 14.5V11z"></path>
+                                                                    </svg>
+                                                                </span>
+
+                                                                <div class="flex flex-col gap-0.5 pr-5">
                                                                     <template x-if="getEntry(dayKey, slot.id, schedule.id).merge_group_id">
                                                                         <span class="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-black/5 text-gray-600 inline-block w-max mb-0.5">🔗 MERGER</span>
                                                                     </template>
@@ -307,7 +322,13 @@
                 <div class="flex-1 overflow-y-auto p-5 space-y-4">
                     <template x-for="summary in teacherLoadSummary()" :key="summary.id">
                         <div class="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow">
-                            <h3 class="text-sm font-black text-gray-800 mb-3" x-text="summary.name"></h3>
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <h3 class="text-sm font-black text-gray-800" x-text="summary.name"></h3>
+                                <div class="text-right shrink-0">
+                                    <p class="text-[9px] font-black uppercase tracking-widest text-gray-400">Beban</p>
+                                    <p class="text-lg font-black text-gray-900 leading-none"><span x-text="summary.totalTarget"></span> <span class="text-[10px]">JP</span></p>
+                                </div>
+                            </div>
                             
                             <div class="overflow-hidden rounded-xl border border-slate-200 shadow-sm">
                                 <table class="w-full text-left text-[10px] sm:text-xs">
@@ -315,6 +336,7 @@
                                         <tr>
                                             <th class="px-3 py-2.5 border-b border-slate-700">Kelas</th>
                                             <th class="px-3 py-2.5 border-b border-slate-700">Mapel</th>
+                                            <th class="px-3 py-2.5 border-b border-slate-700 text-center">Beban</th>
                                             <th class="px-3 py-2.5 border-b border-slate-700 text-center">Sudah</th>
                                             <th class="px-3 py-2.5 border-b border-slate-700 text-center">Sisa</th>
                                         </tr>
@@ -324,16 +346,25 @@
                                             <tr :class="index % 2 === 1 ? 'bg-slate-50' : 'bg-white'" class="hover:bg-slate-100 transition-colors">
                                                 <td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap" x-text="load.className"></td>
                                                 <td class="px-3 py-2.5 font-bold text-slate-900" x-text="load.subjName"></td>
+                                                <td class="px-3 py-2.5 font-black text-center text-slate-900" x-text="load.target"></td>
                                                 <td class="px-3 py-2.5 font-black text-center text-purple-700" x-text="load.scheduled"></td>
                                                 <td class="px-3 py-2.5 font-black text-center" :class="load.remaining > 0 ? 'text-orange-600' : 'text-emerald-600'" x-text="load.remaining"></td>
                                             </tr>
                                         </template>
                                         <template x-if="summary.loads.length === 0">
                                             <tr>
-                                                <td colspan="4" class="px-3 py-4 text-center text-slate-400 font-bold italic">Belum ada beban mengajar</td>
+                                                <td colspan="5" class="px-3 py-4 text-center text-slate-400 font-bold italic">Belum ada beban mengajar</td>
                                             </tr>
                                         </template>
                                     </tbody>
+                                    <tfoot x-show="summary.loads.length > 0" class="bg-slate-100 border-t-2 border-slate-300 font-black">
+                                        <tr>
+                                            <td class="px-3 py-2.5 text-slate-900" colspan="2">Total</td>
+                                            <td class="px-3 py-2.5 text-center text-slate-900" x-text="summary.totalTarget"></td>
+                                            <td class="px-3 py-2.5 text-center text-purple-700" x-text="summary.totalScheduled"></td>
+                                            <td class="px-3 py-2.5 text-center" :class="summary.totalRemaining > 0 ? 'text-orange-600' : 'text-emerald-600'" x-text="summary.totalRemaining"></td>
+                                        </tr>
+                                    </tfoot>
                                 </table>
                             </div>
                         </div>
@@ -388,7 +419,7 @@
         function scheduleManager() {
             return {
                 allGridData: @json($allGridData ?? new \stdClass()),
-                conflicts: [],
+                conflicts: @json($conflicts ?? []),
                 yearLabel: @json($yearLabel ?? 'Tidak ada tahun ajaran aktif'),
 
                 schedules: @json($schedulesJson),
@@ -422,43 +453,24 @@
 
                 teacherLoadSummary() {
                     const summaries = this.allTeachers.map(t => {
-                        let totalTarget = 0;
-                        let totalScheduled = 0;
-                        
-                        const loads = (t.loads || []).map(load => {
-                            const target = load.hours || 0;
-                            let scheduled = 0;
-                            
-                            for (const key in this.allGridData) {
-                                const entry = this.allGridData[key];
-                                if (entry && entry.teacher_id == t.id && entry.subject_id == load.subject_id) {
-                                    const sched = this.schedules.find(s => s.id == entry.schedule_id);
-                                    if (sched && sched.class_id == load.class_room_id) {
-                                        scheduled++;
-                                    }
-                                }
-                            }
-                            
-                            const remaining = target - scheduled;
-                            totalTarget += target;
-                            totalScheduled += scheduled;
-                            
-                            const schedClass = this.schedules.find(s => s.class_id == load.class_room_id);
-                            const className = schedClass ? schedClass.class_name : ('ID: ' + load.class_room_id);
-                            const subj = this.allSubjects.find(s => s.id == load.subject_id);
-                            const subjName = subj ? subj.name : 'Unknown';
-                            
-                            return { className, subjName, target, scheduled, remaining };
-                        });
-                        
+                        const loads = (t.loads || []).map(load => ({
+                            className: load.class_name,
+                            subjName: load.subject_name,
+                            target: load.target,
+                            scheduled: load.scheduled,
+                            remaining: load.remaining,
+                        }));
+
                         return {
                             id: t.id,
                             name: t.name,
                             loads: loads,
-                            totalRemaining: totalTarget - totalScheduled
+                            totalTarget: t.total_hours,
+                            totalScheduled: t.scheduled_hours,
+                            totalRemaining: t.remaining_hours
                         };
                     });
-                    
+
                     return summaries.sort((a, b) => b.totalRemaining - a.totalRemaining);
                 },
 
@@ -468,6 +480,11 @@
                 },
 
                 _openingPopover: false,
+
+                // Drag & drop: geser entri jadwal antar sel
+                dragSource: null,
+                dragOverKey: '',
+                moving: false,
 
                 init() {
                     this.$watch('popover.teacherId', (newVal, oldVal) => {
@@ -509,6 +526,138 @@
                     return this.allGridData[key] || null;
                 },
 
+                cellKey(dayKey, slotId, scheduleId) {
+                    return dayKey + '_' + slotId + '_' + scheduleId;
+                },
+
+                onDragStart(event, dayKey, slot, schedule) {
+                    if (slot.is_break) {
+                        event.preventDefault();
+                        return;
+                    }
+
+                    const entry = this.getEntry(dayKey, slot.id, schedule.id);
+                    if (!entry) {
+                        event.preventDefault();
+                        return;
+                    }
+
+                    this.dragSource = { entryId: entry.id, fromDayKey: dayKey, fromSlotId: slot.id };
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', entry.id);
+                },
+
+                onDragOver(dayKey, slot, schedule) {
+                    if (!this.dragSource || slot.is_break) return;
+
+                    const key = this.cellKey(dayKey, slot.id, schedule.id);
+                    if (key === this.dragOverKey) return;
+
+                    this.dragOverKey = key;
+                },
+
+                onDragLeave(dayKey, slot, schedule) {
+                    const key = this.cellKey(dayKey, slot.id, schedule.id);
+                    if (this.dragOverKey === key) {
+                        this.dragOverKey = '';
+                    }
+                },
+
+                onDragEnd() {
+                    this.dragSource = null;
+                    this.dragOverKey = '';
+                },
+
+                async onDrop(dayKey, slot, schedule) {
+                    this.dragOverKey = '';
+
+                    if (!this.dragSource || slot.is_break || this.moving) return;
+
+                    const source = this.dragSource;
+                    this.dragSource = null;
+
+                    if (source.fromDayKey === dayKey && source.fromSlotId === slot.id) return;
+
+                    const previousGridData = this.allGridData;
+                    const previousConflicts = this.conflicts;
+
+                    // Optimistic move so the grid feels instant
+                    const fromKey = this.cellKey(source.fromDayKey, source.fromSlotId, this.scheduleIdOfEntry(source.entryId));
+                    const toKey = this.cellKey(dayKey, slot.id, schedule.id);
+                    const moved = this.allGridData[fromKey];
+                    if (moved) {
+                        this.allGridData = { ...this.allGridData };
+                        delete this.allGridData[fromKey];
+                        this.allGridData[toKey] = { ...moved };
+                    }
+
+                    this.moving = true;
+
+                    try {
+                        const res = await fetch('{{ route("schedules.move-entry") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                entry_id: source.entryId,
+                                day_of_week: dayKey,
+                                time_slot_id: slot.id,
+                            })
+                        });
+
+                        const data = await res.json();
+
+                        if (!res.ok || !data.success) {
+                            this.allGridData = previousGridData;
+                            this.conflicts = previousConflicts;
+                            Swal.fire({
+                                toast: true,
+                                position: 'top-end',
+                                icon: 'error',
+                                title: data.message || 'Gagal memindahkan jadwal.',
+                                showConfirmButton: false,
+                                timer: 3000,
+                                customClass: { popup: 'rounded-xl' }
+                            });
+                            return;
+                        }
+
+                        // Server is the source of truth for the grid and conflicts
+                        this.allGridData = data.allGridData;
+                        this.conflicts = data.conflicts || [];
+
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: data.message,
+                            showConfirmButton: false,
+                            timer: 1500,
+                            timerProgressBar: true,
+                            customClass: { popup: 'rounded-xl' }
+                        });
+                    } catch (e) {
+                        this.allGridData = previousGridData;
+                        this.conflicts = previousConflicts;
+                        console.error('Failed to move schedule entry', e);
+                    } finally {
+                        this.moving = false;
+                    }
+                },
+
+                scheduleIdOfEntry(entryId) {
+                    for (const key in this.allGridData) {
+                        if (this.allGridData[key].id === entryId) {
+                            return this.allGridData[key].schedule_id;
+                        }
+                    }
+                    return null;
+                },
+
                 filteredTeachers() {
                     if (!this.popover.classId) return this.allTeachers;
                     const filtered = this.allTeachers.filter(t => {
@@ -530,7 +679,7 @@
                     if (loadsForClass.length === 0) return true;
 
                     let maxHours = 0;
-                    for (const load of loadsForClass) maxHours += (load.hours || 0);
+                    for (const load of loadsForClass) maxHours += (load.target || 0);
 
                     let scheduledHours = 0;
                     for (const key in this.allGridData) {
@@ -618,7 +767,7 @@
                     const load = teacher.loads.find(l => l.class_room_id == classId && l.subject_id == subjectId);
                     if (!load) return 0;
 
-                    const maxHours = load.hours || 0;
+                    const maxHours = load.target || 0;
                     let scheduledHours = 0;
 
                     for (const key in this.allGridData) {

@@ -34,7 +34,7 @@ class ViolationCategoryController extends Controller
 
     public function create()
     {
-        $lastCodes = ViolationCategory::selectRaw("MAX(CAST(SUBSTRING(code, 2) AS UNSIGNED)) as max_num, SUBSTRING(code, 1, 1) as prefix")
+        $lastCodes = ViolationCategory::selectRaw('MAX(CAST(SUBSTRING(code, 2) AS UNSIGNED)) as max_num, SUBSTRING(code, 1, 1) as prefix')
             ->groupBy('prefix')
             ->pluck('max_num', 'prefix');
 
@@ -44,14 +44,14 @@ class ViolationCategoryController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'categories'                         => ['required', 'array', 'min:1'],
-            'categories.*.name'                  => ['required', 'string', 'max:255'],
-            'categories.*.severity'              => ['required', 'in:ringan,sedang,berat'],
-            'categories.*.point_value'           => ['required', 'integer', 'min:1'],
-            'categories.*.is_late'               => ['sometimes', 'boolean'],
+            'categories' => ['required', 'array', 'min:1'],
+            'categories.*.name' => ['required', 'string', 'max:255'],
+            'categories.*.severity' => ['required', 'in:ringan,sedang,berat'],
+            'categories.*.point_value' => ['required', 'integer', 'min:1'],
+            'categories.*.is_late' => ['sometimes', 'boolean'],
         ]);
 
-        $lastCodes = ViolationCategory::selectRaw("MAX(CAST(SUBSTRING(code, 2) AS UNSIGNED)) as max_num, SUBSTRING(code, 1, 1) as prefix")
+        $lastCodes = ViolationCategory::selectRaw('MAX(CAST(SUBSTRING(code, 2) AS UNSIGNED)) as max_num, SUBSTRING(code, 1, 1) as prefix')
             ->groupBy('prefix')
             ->pluck('max_num', 'prefix')
             ->toArray();
@@ -63,27 +63,28 @@ class ViolationCategoryController extends Controller
         ];
 
         $prefixMap = [
-            'ringan'  => 'R',
-            'sedang'  => 'S',
-            'berat'   => 'B',
+            'ringan' => 'R',
+            'sedang' => 'S',
+            'berat' => 'B',
         ];
 
         foreach ($request->categories as $item) {
             $prefix = $prefixMap[$item['severity']];
             $counters[$prefix]++;
-            $code = $prefix . str_pad($counters[$prefix], 2, '0', STR_PAD_LEFT);
+            $code = $prefix.str_pad($counters[$prefix], 2, '0', STR_PAD_LEFT);
 
             ViolationCategory::create([
-                'id'           => Str::uuid(),
-                'code'         => $code,
-                'name'         => $item['name'],
-                'severity'     => $item['severity'],
-                'point_value'  => $item['point_value'],
-                'is_late'      => $item['is_late'] ?? false,
+                'id' => Str::uuid(),
+                'code' => $code,
+                'name' => $item['name'],
+                'severity' => $item['severity'],
+                'point_value' => $item['point_value'],
+                'is_late' => $item['is_late'] ?? false,
             ]);
         }
 
         $total = count($request->categories);
+
         return redirect()->route('violation-categories.index')->with('success', "{$total} kategori pelanggaran berhasil ditambahkan.");
     }
 
@@ -95,10 +96,10 @@ class ViolationCategoryController extends Controller
     public function update(Request $request, ViolationCategory $violationCategory)
     {
         $request->validate([
-            'name'       => ['required', 'string'],
-            'severity'   => ['required', 'in:ringan,sedang,berat'],
+            'name' => ['required', 'string'],
+            'severity' => ['required', 'in:ringan,sedang,berat'],
             'point_value' => ['required', 'integer', 'min:1'],
-            'is_late'    => ['sometimes', 'boolean'],
+            'is_late' => ['sometimes', 'boolean'],
         ]);
 
         $data = $request->only(['name', 'severity', 'point_value']);
@@ -107,10 +108,10 @@ class ViolationCategoryController extends Controller
         if ($violationCategory->severity !== $request->severity) {
             $prefixMap = ['ringan' => 'R', 'sedang' => 'S', 'berat' => 'B'];
             $newPrefix = $prefixMap[$request->severity];
-            $maxNum = ViolationCategory::where('code', 'like', $newPrefix . '%')
-                ->selectRaw("MAX(CAST(SUBSTRING(code, 2) AS UNSIGNED)) as max_num")
+            $maxNum = ViolationCategory::where('code', 'like', $newPrefix.'%')
+                ->selectRaw('MAX(CAST(SUBSTRING(code, 2) AS UNSIGNED)) as max_num')
                 ->value('max_num') ?? 0;
-            $data['code'] = $newPrefix . str_pad($maxNum + 1, 2, '0', STR_PAD_LEFT);
+            $data['code'] = $newPrefix.str_pad($maxNum + 1, 2, '0', STR_PAD_LEFT);
         }
 
         $violationCategory->update($data);
@@ -121,6 +122,7 @@ class ViolationCategoryController extends Controller
     public function destroy(ViolationCategory $violationCategory)
     {
         $violationCategory->delete();
+
         return redirect()->route('violation-categories.index')->with('success', 'Kategori pelanggaran berhasil dihapus.');
     }
 }

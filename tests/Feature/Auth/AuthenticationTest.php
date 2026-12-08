@@ -64,7 +64,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response = $this->post('/login/siswa', [
-            'nisn' => '0081234567',
+            'identifier' => '0081234567',
             'date_of_birth' => '2008-05-15',
         ]);
 
@@ -82,7 +82,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->post('/login/siswa', [
-            'nisn' => '9999999999',
+            'identifier' => '9999999999',
             'date_of_birth' => '2008-05-15',
         ]);
 
@@ -99,7 +99,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->post('/login/siswa', [
-            'nisn' => '0081234567',
+            'identifier' => '0081234567',
             'date_of_birth' => '2000-01-01',
         ]);
 
@@ -113,6 +113,6 @@ class AuthenticationTest extends TestCase
         $response = $this->actingAs($user)->post('/logout');
 
         $this->assertGuest();
-        $response->assertRedirect('/');
+        $response->assertRedirect(route('login', absolute: false));
     }
 }

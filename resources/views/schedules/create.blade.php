@@ -31,19 +31,19 @@
                 <form action="{{ route('schedules.store') }}" method="POST" class="space-y-6">
                     @csrf
                     
-                    <!-- Tahun Pelajaran -->
+                    <!-- Semester -->
                     <div>
-                        <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Tahun Pelajaran Aktif <span class="text-red-500">*</span></label>
-                        <select name="academic_year_id" required class="w-full bg-gray-50 border-transparent rounded-2xl px-4 py-3.5 text-sm font-bold text-gray-900 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all">
-                            @forelse($academicYears as $year)
-                                <option value="{{ $year->id }}" {{ old('academic_year_id') == $year->id ? 'selected' : '' }}>
-                                    {{ $year->year_label }} - {{ $year->semester }}
+                        <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Semester Aktif <span class="text-red-500">*</span></label>
+                        <select name="academic_period_id" required class="w-full bg-gray-50 border-transparent rounded-2xl px-4 py-3.5 text-sm font-bold text-gray-900 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all">
+                            @forelse($academicYears as $period)
+                                <option value="{{ $period->id }}" {{ old('academic_period_id') == $period->id ? 'selected' : '' }}>
+                                    {{ $period->name }}
                                 </option>
                             @empty
-                                <option value="">Tidak ada tahun ajaran aktif</option>
+                                <option value="">Tidak ada semester aktif</option>
                             @endforelse
                         </select>
-                        <p class="mt-1.5 text-xs font-bold text-gray-500">Jadwal harus terkait dengan tahun pelajaran tertentu.</p>
+                        <p class="mt-1.5 text-xs font-bold text-gray-500">Jadwal harus terkait dengan semester tertentu.</p>
                     </div>
 
                     <!-- Kelas -->

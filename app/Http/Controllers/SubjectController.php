@@ -109,6 +109,7 @@ class SubjectController extends Controller
     public function destroy(Subject $subject)
     {
         $subject->delete();
+
         return redirect()->route('subjects.index')->with('success', 'Data mata pelajaran berhasil dihapus!');
     }
 
@@ -121,6 +122,6 @@ class SubjectController extends Controller
 
         Subject::whereIn('id', $request->ids)->delete();
 
-        return redirect()->route('subjects.index')->with('success', count($request->ids) . ' mata pelajaran berhasil dihapus!');
+        return redirect()->route('subjects.index')->with('success', count($request->ids).' mata pelajaran berhasil dihapus!');
     }
 }

@@ -2,17 +2,17 @@
 
 namespace Database\Seeders;
 
+use App\Models\AcademicPeriod;
 use App\Models\AcademicYear;
+use App\Models\Attendance;
 use App\Models\ClassRoom;
+use App\Models\DutyLog;
+use App\Models\DutySchedule;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
-use App\Models\ViolationCategory;
 use App\Models\Violation;
-use App\Models\Attendance;
-use App\Models\DutySchedule;
-use App\Models\DutyLog;
-use App\Models\Sanction;
+use App\Models\ViolationCategory;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -22,11 +22,12 @@ class KesiswaanSeeder extends Seeder
     {
         // 1. Master Data Fundamental
         $academicYear = AcademicYear::factory()->create(['is_active' => true]);
+        $period = AcademicPeriod::factory()->forYear($academicYear)->current()->create();
 
         $teachers = Teacher::factory(10)->create();
 
         $classes = ClassRoom::factory(3)->create([
-            'academic_year_id' => $academicYear->id,
+            'academic_period_id' => $period->id,
             'homeroom_teacher_id' => $teachers->random()->id,
         ]);
 
@@ -60,7 +61,7 @@ class KesiswaanSeeder extends Seeder
         $vCats = ViolationCategory::all();
 
         // 6. Catatan Pelanggaran Dummy (Observer will automatically handle points & notifications)
-        // Disable events temporarily if you don't want massive notifications sent during seeding, 
+        // Disable events temporarily if you don't want massive notifications sent during seeding,
         // but we want to test Observer point calculation, so we leave it on.
         for ($i = 0; $i < 20; $i++) {
             $student = $students->random();
@@ -71,8 +72,8 @@ class KesiswaanSeeder extends Seeder
                 'reported_by' => $teachers->random()->user_id ?? User::where('role', 'teacher')->first()->id,
                 'date' => now()->subDays(rand(1, 30)),
                 'point_deducted' => $category->point_value,
-                'description' => 'Melanggar tata tertib (' . $category->name . ')',
-                'status' => 'tercatat'
+                'description' => 'Melanggar tata tertib ('.$category->name.')',
+                'status' => 'tercatat',
             ]);
         }
 
@@ -82,7 +83,7 @@ class KesiswaanSeeder extends Seeder
             Attendance::create([
                 'student_id' => $student->id,
                 'class_id' => $student->class_id,
-                'academic_year_id' => $academicYear->id,
+                'academic_period_id' => $period->id,
                 'date' => now()->subDays(rand(1, 10)),
                 'status' => collect(['alpa', 'izin', 'sakit', 'terlambat'])->random(),
                 'recorded_by' => User::where('role', 'admin')->first()->id,

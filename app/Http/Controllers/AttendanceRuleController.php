@@ -12,7 +12,7 @@ class AttendanceRuleController extends Controller
         // 7 Hari dalam seminggu
         $days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
         $shifts = ['full', 'pagi', 'sore'];
-        
+
         // Auto-create jika belum ada
         foreach ($shifts as $shift) {
             foreach ($days as $day) {
@@ -24,7 +24,7 @@ class AttendanceRuleController extends Controller
                         'late_tolerance_minutes' => 0,
                         'checkout_start_time' => '14:00:00',
                         'checkout_end_time' => '18:00:00',
-                        'is_active' => true,
+                        'is_active' => ! in_array($day, ['Sabtu', 'Minggu']),
                     ]
                 );
             }
@@ -54,11 +54,12 @@ class AttendanceRuleController extends Controller
                 AttendanceRule::updateOrCreate(
                     ['day_name' => $day, 'shift' => $shift],
                     [
-                        'checkin_start_time' => $data['checkin_start_time'] . ':00',
-                        'late_threshold_time' => $data['late_threshold_time'] . ':00',
+                        'checkin_start_time' => $data['checkin_start_time'].':00',
+                        'late_threshold_time' => $data['late_threshold_time'].':00',
                         'late_tolerance_minutes' => $data['late_tolerance_minutes'],
-                        'checkout_start_time' => $data['checkout_start_time'] . ':00',
-                        'checkout_end_time' => $data['checkout_end_time'] . ':00',
+                        'checkout_start_time' => $data['checkout_start_time'].':00',
+                        'checkout_end_time' => $data['checkout_end_time'].':00',
+                        'is_active' => isset($data['is_active']) ? 1 : 0,
                     ]
                 );
             }

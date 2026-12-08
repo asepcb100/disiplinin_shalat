@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Database\Factories\ScheduleChangeFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 
 class ScheduleChange extends Model
 {
-    /** @use HasFactory<\Database\Factories\ScheduleChangeFactory> */
+    /** @use HasFactory<ScheduleChangeFactory> */
     use HasFactory, HasUuids;
 
     protected $fillable = [

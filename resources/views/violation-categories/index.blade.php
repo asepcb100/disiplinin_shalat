@@ -1,101 +1,347 @@
 <x-app-layout>
-    <div class="p-5 pt-4" x-data="categorySearch()">
+    @push('styles')
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    <style>
+        /* Custom Tailwind styles for DataTables matching students/index */
+        .dataTables_wrapper .dataTables_length select {
+            border-radius: 0.75rem;
+            border: none;
+            padding-top: 0.4rem;
+            padding-bottom: 0.4rem;
+            padding-left: 0.75rem;
+            padding-right: 2rem;
+            font-size: 0.8125rem;
+            font-weight: 700;
+            color: #475569;
+            background-color: #f1f5f9;
+        }
+        .dataTables_wrapper .dataTables_filter {
+            display: none;
+        }
+        .dataTables_wrapper .dataTables_paginate .paginate_button {
+            border-radius: 0.75rem !important;
+            margin: 0 0.15rem;
+            padding: 0.35rem 0.75rem !important;
+            font-size: 0.75rem !important;
+            font-weight: 700 !important;
+            border: none !important;
+            background: #f8fafc !important;
+            color: #475569 !important;
+        }
+        .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+            background: #f3e8ff !important;
+            color: #7e22ce !important;
+        }
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+            background: #9333ea !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 10px rgba(147, 51, 234, 0.25) !important;
+        }
+        .dataTables_wrapper .dataTables_paginate .paginate_button.disabled,
+        .dataTables_wrapper .dataTables_paginate .paginate_button.disabled:hover {
+            opacity: 0.4;
+            background: transparent !important;
+            color: #94a3b8 !important;
+        }
+
+        /* Borderless Clean Table Styling */
+        table.dataTable,
+        table.dataTable thead,
+        table.dataTable tbody,
+        table.dataTable thead th,
+        table.dataTable tbody td {
+            border: none !important;
+            border-bottom: none !important;
+            border-top: none !important;
+            border-left: none !important;
+            border-right: none !important;
+        }
+        table.dataTable {
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+            font-size: 12px !important;
+            width: 100% !important;
+        }
+        table.dataTable thead th {
+            background-color: #f8fafc !important;
+            color: #64748b !important;
+            font-size: 11px !important;
+            font-weight: 800 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.05em !important;
+            padding: 0.75rem 0.85rem !important;
+            vertical-align: middle;
+        }
+        table.dataTable thead th:first-child {
+            border-top-left-radius: 1rem;
+            border-bottom-left-radius: 1rem;
+        }
+        table.dataTable thead th:last-child {
+            border-top-right-radius: 1rem;
+            border-bottom-right-radius: 1rem;
+        }
+        table.dataTable tbody td {
+            padding: 0.7rem 0.85rem !important;
+            vertical-align: middle;
+            font-size: 12px !important;
+        }
+        table.dataTable.no-footer {
+            border-bottom: none !important;
+        }
+        table.dataTable tbody tr:nth-child(odd) {
+            background-color: #f8fafc !important;
+        }
+        table.dataTable tbody tr:nth-child(even) {
+            background-color: #ffffff !important;
+        }
+        table.dataTable tbody tr:hover {
+            background-color: #faf5ff !important;
+        }
+        table.dataTable tbody tr td:first-child {
+            border-top-left-radius: 0.75rem;
+            border-bottom-left-radius: 0.75rem;
+        }
+        table.dataTable tbody tr td:last-child {
+            border-top-right-radius: 0.75rem;
+            border-bottom-right-radius: 0.75rem;
+        }
+        .dataTables_wrapper .dataTables_info {
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            color: #64748b !important;
+            padding-top: 0.5rem !important;
+        }
+        .dataTables_wrapper .dataTables_length {
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            color: #64748b !important;
+        }
+        .dataTables_processing {
+            background: rgba(255, 255, 255, 0.95) !important;
+            border: none !important;
+            border-radius: 1rem !important;
+            box-shadow: 0 10px 25px -5px rgba(147, 51, 234, 0.15) !important;
+            color: #9333ea !important;
+            font-weight: 800 !important;
+            font-size: 13px !important;
+            padding: 12px 24px !important;
+            z-index: 50 !important;
+        }
+    </style>
+    @endpush
+
+    <div class="p-5 pt-4">
+
         <!-- Header -->
-        <div class="flex items-center gap-4 mb-6">
-            <a href="{{ route('master') }}" class="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-100 text-gray-500 hover:text-purple-600 hover:border-purple-200 transition-colors shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-                </svg>
-            </a>
-            <div class="flex-1">
-                <h2 class="text-2xl font-black text-gray-900 tracking-tight">Kategori Pelanggaran</h2>
-                <p class="text-[11px] font-bold text-gray-500 mt-0.5 uppercase tracking-wider">Kelola Kategori Pelanggaran Siswa</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3">
+                <a href="{{ route('master') }}"
+                    class="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm text-gray-500 hover:text-purple-600 transition-colors shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </a>
+                <div>
+                    <h2 class="text-xl font-black text-gray-900 tracking-tight">Kategori Pelanggaran</h2>
+                    <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mt-0.5">
+                        Manajemen Kategori & Poin Pelanggaran &bull; {{ number_format($categories->count()) }} Kategori
+                    </p>
+                </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <a href="{{ route('violation-categories.create') }}" class="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center shadow-md shadow-purple-500/30 text-white hover:bg-purple-700 transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <a href="{{ route('violation-categories.create') }}"
+                    class="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-2xl text-xs font-black transition-all flex items-center gap-1.5 shadow-lg shadow-purple-500/25"
+                    title="Tambah Kategori Baru">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span>Tambah Kategori</span>
                 </a>
             </div>
         </div>
 
-        @if (session('success'))
-            <div class="bg-green-50 text-green-700 p-4 rounded-2xl mb-6 text-sm font-bold border border-green-100 flex items-center gap-3">
-                <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        @if(session('success'))
+            <div class="bg-emerald-50 text-emerald-800 p-4 rounded-2xl mb-6 text-xs font-bold flex items-center gap-3 shadow-sm animate__animated animate__fadeIn">
+                <div class="w-7 h-7 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0 text-emerald-600">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                 </div>
-                {{ session('success') }}
+                <span>{{ session('success') }}</span>
             </div>
         @endif
 
-        <!-- Search & Filter -->
-        <div class="flex gap-2 mb-4">
-            <div class="relative flex-1">
-                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+        @if(session('error'))
+            <div class="bg-red-50 text-red-800 p-4 rounded-2xl mb-6 text-xs font-bold flex items-center gap-3 shadow-sm animate__animated animate__fadeIn">
+                <div class="w-7 h-7 bg-red-100 rounded-xl flex items-center justify-center shrink-0 text-red-600">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </div>
-                <input type="text" x-model.debounce.500ms="search" placeholder="Cari nama kategori..." class="w-full pl-10 pr-4 py-3 bg-white border border-gray-100 rounded-2xl text-[13px] font-bold text-gray-700 shadow-sm placeholder-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all outline-none">
+                <span>{{ session('error') }}</span>
             </div>
-            <button @click="showFilter = true" class="w-12 h-12 bg-white border border-gray-100 rounded-2xl flex items-center justify-center text-gray-500 shadow-sm hover:bg-purple-50 hover:text-purple-600 hover:border-purple-200 transition-colors shrink-0 relative">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
-                <div x-show="severity !== ''" style="display: none;" class="absolute top-2 right-2.5 w-2 h-2 bg-purple-500 rounded-full"></div>
-            </button>
-        </div>
+        @endif
 
-        <!-- Severity Tabs -->
-        <div class="relative mb-6">
-            <div class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-hide">
-                <button @click="severity = ''"
-                    :class="severity === '' ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/30' : 'bg-white text-gray-600 border border-gray-100 hover:border-purple-200 hover:text-purple-600'"
-                    class="px-4 py-2.5 rounded-2xl text-xs font-black whitespace-nowrap transition-all shrink-0 flex items-center gap-1.5 ml-1">
-                    Semua
+        <!-- DataTable Container Card (Borderless) -->
+        <div class="bg-white rounded-3xl shadow-sm overflow-hidden mb-8">
+            <!-- Table Toolbar: Search & Select Filter -->
+            <div class="p-4 bg-white flex flex-wrap items-center gap-3">
+                <!-- Search Input -->
+                <div class="relative flex-1 min-w-[220px]">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    <input type="text" id="dt_search" placeholder="Cari nama kategori, kode..."
+                        class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border-0 rounded-2xl text-xs font-bold text-gray-800 placeholder-gray-400 focus:bg-white focus:ring-2 focus:ring-purple-200 transition-all">
+                </div>
+
+                <!-- Dropdown Severity -->
+                <div class="w-full sm:w-auto min-w-[170px]">
+                    <select id="dt_severity"
+                        class="w-full bg-gray-50 border-0 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-gray-700 focus:bg-white focus:ring-2 focus:ring-purple-200 transition-all">
+                        <option value="">Semua Tingkat ({{ $categories->count() }})</option>
+                        <option value="ringan">Ringan</option>
+                        <option value="sedang">Sedang</option>
+                        <option value="berat">Berat</option>
+                    </select>
+                </div>
+
+                <!-- Reset Button -->
+                <button type="button" id="btnReset"
+                    class="px-3.5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-2xl text-xs font-black transition-colors shrink-0 flex items-center gap-1.5"
+                    title="Reset Filter">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <span>Reset</span>
                 </button>
-                <button @click="severity = 'ringan'"
-                    :class="severity === 'ringan' ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-white text-gray-600 border border-gray-100 hover:border-emerald-200 hover:text-emerald-600'"
-                    class="px-4 py-2.5 rounded-2xl text-xs font-black whitespace-nowrap transition-all shrink-0 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full" :class="severity === 'ringan' ? 'bg-white' : 'bg-emerald-500'"></span>
-                    Ringan
-                </button>
-                <button @click="severity = 'sedang'"
-                    :class="severity === 'sedang' ? 'bg-amber-500 text-white shadow-lg shadow-amber-500/30' : 'bg-white text-gray-600 border border-gray-100 hover:border-amber-200 hover:text-amber-600'"
-                    class="px-4 py-2.5 rounded-2xl text-xs font-black whitespace-nowrap transition-all shrink-0 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full" :class="severity === 'sedang' ? 'bg-white' : 'bg-amber-500'"></span>
-                    Sedang
-                </button>
-                <button @click="severity = 'berat'"
-                    :class="severity === 'berat' ? 'bg-red-500 text-white shadow-lg shadow-red-500/30' : 'bg-white text-gray-600 border border-gray-100 hover:border-red-200 hover:text-red-600'"
-                    class="px-4 py-2.5 rounded-2xl text-xs font-black whitespace-nowrap transition-all shrink-0 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full" :class="severity === 'berat' ? 'bg-white' : 'bg-red-500'"></span>
-                    Berat
-                </button>
+            </div>
+
+            <!-- Table Responsive Wrapper (Borderless) -->
+            <div class="overflow-x-auto p-4 pt-0">
+                <table id="categoriesTable" class="w-full text-left">
+                    <thead>
+                        <tr>
+                            <th class="w-12 text-center" data-orderable="false">No</th>
+                            <th>Nama Kategori</th>
+                            <th>Kode</th>
+                            <th class="text-center">Poin</th>
+                            <th class="text-center">Tingkat</th>
+                            <th class="text-center">Pelanggaran Tercatat</th>
+                            <th class="text-right" data-orderable="false">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($categories as $index => $cat)
+                            <tr>
+                                <td class="text-center font-bold text-gray-400 text-xs">{{ $index + 1 }}</td>
+                                <td>
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 font-black text-xs">
+                                            {{ strtoupper(substr($cat->name, 0, 1)) }}
+                                        </div>
+                                        <div>
+                                            <a href="{{ route('violation-categories.edit', $cat->id) }}" class="font-extrabold text-gray-900 hover:text-purple-600 transition-colors block text-xs">
+                                                {{ $cat->name }}
+                                            </a>
+                                            @if($cat->is_late)
+                                                <span class="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600">
+                                                    &bull; Kategori Keterlambatan
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="px-2 py-0.5 rounded-lg bg-gray-100 text-gray-700 font-mono text-[11px] font-bold">
+                                        {{ $cat->code }}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="inline-flex items-center gap-1 bg-red-50 text-red-600 px-2.5 py-1 rounded-xl text-xs font-black">
+                                        {{ $cat->point_value }} pts
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wide
+                                        {{ $cat->severity === 'ringan' ? 'bg-emerald-50 text-emerald-700' : ($cat->severity === 'sedang' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700') }}">
+                                        {{ $cat->severity }}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="text-xs font-bold text-gray-700">
+                                        {{ $cat->violations_count ?? 0 }} kasus
+                                    </span>
+                                </td>
+                                <td class="text-right">
+                                    <div class="flex items-center justify-end gap-1">
+                                        <a href="{{ route('violation-categories.edit', $cat->id) }}" class="w-8 h-8 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-purple-50 hover:text-purple-600 transition-colors" title="Edit">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                        </a>
+                                        <button type="button" onclick="confirmDeleteCategory('{{ route('violation-categories.destroy', $cat->id) }}', '{{ addslashes($cat->name) }}')" class="w-8 h-8 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors" title="Hapus">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
 
-        <!-- List Header -->
-        <div class="flex justify-between items-end mb-3 px-1">
-            <div class="flex items-center gap-2">
-                <div class="w-1 h-4 bg-purple-600 rounded-full"></div>
-                <h3 class="text-sm font-black text-gray-900 tracking-tight">Daftar Kategori</h3>
-            </div>
-            <span class="text-[10px] font-black text-purple-600 bg-purple-100 px-2.5 py-1 rounded-full" x-text="count + ' kategori'"></span>
-        </div>
-
-        <!-- List Container -->
-        <div id="category-list-container" class="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden mb-8">
-            @include('violation-categories.partials.list')
-        </div>
-
-        <!-- Delete form -->
-        <form id="delete-category-form" method="POST" class="hidden">
+        <!-- Single Delete Form -->
+        <form id="single-delete-form" method="POST" class="hidden">
             @csrf
             @method('DELETE')
         </form>
+
     </div>
 
+    @push('scripts')
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+
     <script>
-        function confirmDeleteCategory(id) {
+        let table;
+
+        $(document).ready(function () {
+            table = $('#categoriesTable').DataTable({
+                pageLength: 10,
+                lengthMenu: [10, 25, 50, 100],
+                language: {
+                    info: "Menampilkan _START_ - _END_ dari _TOTAL_ kategori",
+                    infoEmpty: "Menampilkan 0 data",
+                    infoFiltered: "(disaring dari _MAX_ total data)",
+                    lengthMenu: "Tampilkan _MENU_",
+                    zeroRecords: "Tidak ada kategori yang sesuai",
+                    paginate: {
+                        previous: "&lsaquo;",
+                        next: "&rsaquo;"
+                    }
+                },
+                dom: '<"top">rt<"p-4 bg-white flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100"<"flex items-center gap-4"li>p><"clear">'
+            });
+
+            // Live Search
+            $('#dt_search').on('keyup input', function () {
+                table.search(this.value).draw();
+            });
+
+            // Severity Filter (Column 4)
+            $('#dt_severity').on('change', function () {
+                table.column(4).search(this.value).draw();
+            });
+
+            // Reset Filter
+            $('#btnReset').on('click', function () {
+                $('#dt_search').val('');
+                $('#dt_severity').val('');
+                table.search('').columns().search('').draw();
+            });
+        });
+
+        function confirmDeleteCategory(url, name) {
             Swal.fire({
                 title: 'Hapus Kategori?',
-                text: 'Data yang dihapus tidak dapat dikembalikan.',
+                html: `Apakah Anda yakin ingin menghapus kategori <b>${name}</b>?<br><span class="text-xs text-red-500 font-bold mt-1 block">Data yang dihapus tidak dapat dikembalikan.</span>`,
                 icon: 'warning',
                 position: 'bottom',
                 showCancelButton: true,
@@ -115,40 +361,12 @@
                 }
             }).then((result) => {
                 if (result.isConfirmed) {
-                    const form = document.getElementById('delete-category-form');
-                    form.action = '/violation-categories/' + id;
+                    const form = document.getElementById('single-delete-form');
+                    form.action = url;
                     form.submit();
                 }
             });
         }
-
-        function categorySearch() {
-            return {
-                search: '',
-                severity: '',
-                showFilter: false,
-                count: {{ $categories->count() }},
-                init() {
-                    this.$watch('search', () => this.fetchData());
-                    this.$watch('severity', () => this.fetchData());
-                },
-                fetchData() {
-                    let url = new URL('{{ route('violation-categories.index') }}');
-                    if (this.search) url.searchParams.append('search', this.search);
-                    if (this.severity) url.searchParams.append('severity', this.severity);
-
-                    fetch(url, {
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                    })
-                        .then(response => {
-                            this.count = parseInt(response.headers.get('X-Count') || '0');
-                            return response.text();
-                        })
-                        .then(html => {
-                            document.getElementById('category-list-container').innerHTML = html;
-                        });
-                }
-            };
-        }
     </script>
+    @endpush
 </x-app-layout>

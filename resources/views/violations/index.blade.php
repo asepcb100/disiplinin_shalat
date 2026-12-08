@@ -1,235 +1,456 @@
 <x-app-layout>
-    <div class="p-5 pt-4" x-data="violationSearch()">
-        
+    @push('styles')
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    <style>
+        /* Custom Tailwind styles for DataTables matching students/index */
+        .dataTables_wrapper .dataTables_length select {
+            border-radius: 0.75rem;
+            border: none;
+            padding-top: 0.4rem;
+            padding-bottom: 0.4rem;
+            padding-left: 0.75rem;
+            padding-right: 2rem;
+            font-size: 0.8125rem;
+            font-weight: 700;
+            color: #475569;
+            background-color: #f1f5f9;
+        }
+        .dataTables_wrapper .dataTables_filter {
+            display: none;
+        }
+        .dataTables_wrapper .dataTables_paginate .paginate_button {
+            border-radius: 0.75rem !important;
+            margin: 0 0.15rem;
+            padding: 0.35rem 0.75rem !important;
+            font-size: 0.75rem !important;
+            font-weight: 700 !important;
+            border: none !important;
+            background: #f8fafc !important;
+            color: #475569 !important;
+        }
+        .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+            background: #f3e8ff !important;
+            color: #7e22ce !important;
+        }
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+            background: #9333ea !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 10px rgba(147, 51, 234, 0.25) !important;
+        }
+        .dataTables_wrapper .dataTables_paginate .paginate_button.disabled,
+        .dataTables_wrapper .dataTables_paginate .paginate_button.disabled:hover {
+            opacity: 0.4;
+            background: transparent !important;
+            color: #94a3b8 !important;
+        }
+
+        /* Borderless Clean Table Styling */
+        table.dataTable,
+        table.dataTable thead,
+        table.dataTable tbody,
+        table.dataTable thead th,
+        table.dataTable tbody td {
+            border: none !important;
+            border-bottom: none !important;
+            border-top: none !important;
+            border-left: none !important;
+            border-right: none !important;
+        }
+        table.dataTable {
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+            font-size: 12px !important;
+            width: 100% !important;
+        }
+        table.dataTable thead th {
+            background-color: #f8fafc !important;
+            color: #64748b !important;
+            font-size: 11px !important;
+            font-weight: 800 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.05em !important;
+            padding: 0.75rem 0.85rem !important;
+            vertical-align: middle;
+        }
+        table.dataTable thead th:first-child {
+            border-top-left-radius: 1rem;
+            border-bottom-left-radius: 1rem;
+        }
+        table.dataTable thead th:last-child {
+            border-top-right-radius: 1rem;
+            border-bottom-right-radius: 1rem;
+        }
+        table.dataTable tbody td {
+            padding: 0.7rem 0.85rem !important;
+            vertical-align: middle;
+            font-size: 12px !important;
+        }
+        table.dataTable.no-footer {
+            border-bottom: none !important;
+        }
+        table.dataTable tbody tr:nth-child(odd) {
+            background-color: #f8fafc !important;
+        }
+        table.dataTable tbody tr:nth-child(even) {
+            background-color: #ffffff !important;
+        }
+        table.dataTable tbody tr:hover {
+            background-color: #faf5ff !important;
+        }
+        table.dataTable tbody tr td:first-child {
+            border-top-left-radius: 0.75rem;
+            border-bottom-left-radius: 0.75rem;
+        }
+        table.dataTable tbody tr td:last-child {
+            border-top-right-radius: 0.75rem;
+            border-bottom-right-radius: 0.75rem;
+        }
+        .dataTables_wrapper .dataTables_info {
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            color: #64748b !important;
+            padding-top: 0.5rem !important;
+        }
+        .dataTables_wrapper .dataTables_length {
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            color: #64748b !important;
+        }
+        .dataTables_processing {
+            background: rgba(255, 255, 255, 0.95) !important;
+            border: none !important;
+            border-radius: 1rem !important;
+            box-shadow: 0 10px 25px -5px rgba(147, 51, 234, 0.15) !important;
+            color: #9333ea !important;
+            font-weight: 800 !important;
+            font-size: 13px !important;
+            padding: 12px 24px !important;
+            z-index: 50 !important;
+        }
+    </style>
+    @endpush
+
+    <div class="p-5 pt-4">
+
         <!-- Header -->
-        <div class="flex items-center gap-4 mb-6">
-            <a href="{{ auth()->user()->hasRole('teacher') ? route('dashboard') : route('master') }}" class="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-100 text-gray-500 hover:text-purple-600 hover:border-purple-200 transition-colors shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-                </svg>
-            </a>
-            <div class="flex-1">
-                <h2 class="text-2xl font-black text-gray-900 tracking-tight">Pelanggaran Siswa</h2>
-                <p class="text-[11px] font-bold text-gray-500 mt-0.5 uppercase tracking-wider">Daftar Catatan Pelanggaran</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3">
+                <a href="{{ auth()->user()->hasRole('teacher') ? route('dashboard') : route('master') }}"
+                    class="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm text-gray-500 hover:text-purple-600 transition-colors shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </a>
+                <div>
+                    <h2 class="text-xl font-black text-gray-900 tracking-tight">Pelanggaran Siswa</h2>
+                    <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mt-0.5">
+                        Manajemen Catatan Pelanggaran &bull; {{ number_format($totalViolations) }} Catatan
+                    </p>
+                </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <a href="{{ route('violations.create') }}" class="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center shadow-md shadow-purple-500/30 text-white hover:bg-purple-700 transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <a href="{{ route('violations.create') }}"
+                    class="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-2xl text-xs font-black transition-all flex items-center gap-1.5 shadow-lg shadow-purple-500/25"
+                    title="Tambah Catatan Pelanggaran">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span>Tambah Catatan</span>
                 </a>
             </div>
         </div>
 
-        @if (session('success'))
-            <div class="bg-green-50 text-green-700 p-4 rounded-2xl mb-6 text-sm font-bold border border-green-100 flex items-center gap-3">
-                <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        @if(session('success'))
+            <div class="bg-emerald-50 text-emerald-800 p-4 rounded-2xl mb-6 text-xs font-bold flex items-center gap-3 shadow-sm animate__animated animate__fadeIn">
+                <div class="w-7 h-7 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0 text-emerald-600">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                 </div>
-                {{ session('success') }}
+                <span>{{ session('success') }}</span>
             </div>
         @endif
 
-        <!-- Unified Metrics Card -->
-        <div class="bg-blue-600 rounded-[2rem] border border-blue-500 overflow-hidden shadow-sm mb-6 text-white shadow-lg shadow-blue-500/30">
-            <div class="grid grid-cols-2 divide-x divide-blue-500">
-                <div class="p-4 flex items-center gap-3">
-                    <div class="w-10 h-10 bg-white/20 rounded-2xl flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                    </div>
-                    <div class="min-w-0">
-                        <h4 class="text-[10px] font-bold text-blue-200 uppercase tracking-wider mb-0.5 truncate">Total Pelanggaran</h4>
-                        <p class="text-lg font-black text-white leading-none">{{ number_format($totalViolations) }}</p>
-                    </div>
+        @if(session('error'))
+            <div class="bg-red-50 text-red-800 p-4 rounded-2xl mb-6 text-xs font-bold flex items-center gap-3 shadow-sm animate__animated animate__fadeIn">
+                <div class="w-7 h-7 bg-red-100 rounded-xl flex items-center justify-center shrink-0 text-red-600">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </div>
-                
-                <div class="p-4 flex items-center gap-3">
-                    <div class="w-10 h-10 bg-white/20 rounded-2xl flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                    </div>
-                    <div class="min-w-0">
-                        <h4 class="text-[10px] font-bold text-blue-200 uppercase tracking-wider mb-0.5 truncate">Bulan Ini</h4>
-                        <p class="text-lg font-black text-white leading-none">{{ number_format($violationsThisMonth) }}</p>
-                    </div>
-                </div>
+                <span>{{ session('error') }}</span>
             </div>
-            
-            <div class="p-4 flex items-center gap-3 border-t border-blue-500">
-                <div class="w-10 h-10 bg-white/20 rounded-2xl flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+        @endif
+
+        <!-- DataTable Container Card (Borderless) -->
+        <div class="bg-white rounded-3xl shadow-sm overflow-hidden mb-8">
+            <!-- Table Toolbar: Search & Select Filter -->
+            <div class="p-4 bg-white flex flex-wrap items-center gap-3">
+                <!-- Search Input -->
+                <div class="relative flex-1 min-w-[220px]">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    <input type="text" id="dt_search" placeholder="Cari nama siswa, NIS, atau kategori pelanggaran..."
+                        class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border-0 rounded-2xl text-xs font-bold text-gray-800 placeholder-gray-400 focus:bg-white focus:ring-2 focus:ring-purple-200 transition-all">
                 </div>
-                <div class="min-w-0">
-                    <h4 class="text-[10px] font-bold text-blue-200 uppercase tracking-wider mb-0.5 truncate">Kategori Terbanyak</h4>
-                    <p class="text-sm font-black text-white truncate leading-none" title="{{ $topCategory ? $topCategory->name : '-' }}">{{ $topCategory ? $topCategory->name : '-' }}</p>
+
+                <!-- Dropdown Kategori -->
+                <div class="w-full sm:w-auto min-w-[180px]">
+                    <select id="dt_category"
+                        class="w-full bg-gray-50 border-0 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-gray-700 focus:bg-white focus:ring-2 focus:ring-purple-200 transition-all">
+                        <option value="">Semua Kategori ({{ $categories->count() }})</option>
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat->name }}">{{ $cat->name }}</option>
+                        @endforeach
+                    </select>
                 </div>
+
+                <!-- Reset Button -->
+                <button type="button" id="btnReset"
+                    class="px-3.5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-2xl text-xs font-black transition-colors shrink-0 flex items-center gap-1.5"
+                    title="Reset Filter">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <span>Reset</span>
+                </button>
+            </div>
+
+            <!-- Table Responsive Wrapper (Borderless) -->
+            <div class="overflow-x-auto p-4 pt-0">
+                <table id="violationsTable" class="w-full text-left">
+                    <thead>
+                        <tr>
+                            <th class="w-10 text-center !p-2" data-orderable="false">
+                                <input type="checkbox" id="selectAllDesktop" class="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500 cursor-pointer">
+                            </th>
+                            <th class="w-12 text-center" data-orderable="false">No</th>
+                            <th>Siswa</th>
+                            <th>Kategori Pelanggaran</th>
+                            <th>Tanggal</th>
+                            <th class="text-center">Poin</th>
+                            <th class="text-right" data-orderable="false">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($violations as $index => $v)
+                            <tr>
+                                <td class="text-center !p-2">
+                                    <input type="checkbox" name="selected_ids[]" value="{{ $v->id }}" class="row-checkbox w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500 cursor-pointer">
+                                </td>
+                                <td class="text-center font-bold text-gray-400 text-xs">{{ $index + 1 }}</td>
+                                <td>
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 font-black text-xs">
+                                            {{ strtoupper(substr($v->student->full_name ?? '?', 0, 1)) }}
+                                        </div>
+                                        <div>
+                                            <a href="{{ route('violations.show', $v) }}" class="font-extrabold text-gray-900 hover:text-purple-600 transition-colors block text-xs">
+                                                {{ $v->student->full_name ?? '-' }}
+                                            </a>
+                                            <span class="text-[10px] text-gray-400 font-semibold">
+                                                Kelas {{ $v->student->classRoom->name ?? '?' }} &bull; NIS: {{ $v->student->nis ?? '-' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-bold text-gray-800 text-xs">{{ $v->category->name ?? '-' }}</span>
+                                        @if(isset($v->category->code))
+                                            <span class="px-2 py-0.5 rounded-lg bg-gray-100 text-gray-600 text-[10px] font-mono font-bold">{{ $v->category->code }}</span>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="text-xs font-bold text-gray-700">
+                                        {{ \Carbon\Carbon::parse($v->date)->format('d M Y') }}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="inline-flex items-center gap-1 bg-red-50 text-red-600 px-2.5 py-1 rounded-xl text-xs font-black">
+                                        -{{ $v->point_deducted ?? 0 }} pts
+                                    </span>
+                                </td>
+                                <td class="text-right">
+                                    <div class="flex items-center justify-end gap-1">
+                                        <a href="{{ route('violations.show', $v) }}" class="w-8 h-8 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-blue-50 hover:text-blue-600 transition-colors" title="Lihat Detail">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                        </a>
+                                        <a href="{{ route('violations.edit', $v) }}" class="w-8 h-8 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-purple-50 hover:text-purple-600 transition-colors" title="Edit">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                        </a>
+                                        <button type="button" onclick="confirmDeleteViolation('{{ route('violations.destroy', $v->id) }}', '{{ addslashes($v->student->full_name ?? 'Siswa') }}')" class="w-8 h-8 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors" title="Hapus">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
 
-        <div class="flex gap-2 mb-6">
-            <div class="relative flex-1">
-                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                    </svg>
-                </div>
-                <input type="text" x-model.debounce.500ms="search" placeholder="Cari nama siswa..." class="w-full pl-10 pr-4 py-3 bg-white border border-gray-100 rounded-2xl text-[13px] font-bold text-gray-700 shadow-sm placeholder-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all">
-            </div>
-            <button @click="showFilter = true" class="w-12 h-12 bg-white border border-gray-100 rounded-2xl flex items-center justify-center text-gray-500 shadow-sm hover:bg-purple-50 hover:text-purple-600 hover:border-purple-200 transition-colors shrink-0 relative">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
-                </svg>
-                <div x-show="hasActiveFilter" style="display: none;" class="absolute top-2 right-2.5 w-2 h-2 bg-purple-500 rounded-full"></div>
-            </button>
-        </div>
-
-        <!-- List Header -->
-        <div class="flex justify-between items-end mb-3 px-1">
+        <!-- Floating Bulk Action Bar -->
+        <div id="bulkActionBar" class="hidden fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur-md text-white px-6 py-4 rounded-3xl shadow-2xl flex items-center gap-4 z-50 animate__animated">
             <div class="flex items-center gap-2">
-                <div class="w-1 h-4 bg-purple-600 rounded-full"></div>
-                <h3 class="text-sm font-black text-gray-900 tracking-tight">Daftar Pelanggaran</h3>
+                <span class="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span>
+                <span class="text-xs font-bold text-gray-200">
+                    <span id="selectedCount" class="font-black text-purple-400 text-sm">0</span> Pelanggaran Terpilih
+                </span>
             </div>
-
-            <form id="bulk-delete-form" action="{{ route('violations.bulk-delete') }}" method="POST" class="m-0" x-show="selectedIds.length > 0" style="display: none;">
+            <div class="w-px h-5 bg-slate-700"></div>
+            <form id="bulk-delete-form-desktop" action="{{ route('violations.bulk-delete') }}" method="POST" class="m-0">
                 @csrf
-                <template x-for="id in selectedIds" :key="id">
-                    <input type="hidden" name="ids[]" :value="id">
-                </template>
-                <button type="button" @click="confirmBulkDelete()" class="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-black transition-colors flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                    Hapus Terpilih (<span x-text="selectedIds.length"></span>)
+                <button type="button" id="btnBulkDeleteDesktop" class="text-red-400 hover:text-red-300 font-black text-xs transition-colors flex items-center gap-1.5 bg-red-500/10 hover:bg-red-500/20 px-3.5 py-1.5 rounded-xl">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    Hapus Terpilih
                 </button>
             </form>
         </div>
 
-        <!-- List Container -->
-        <div id="violation-list-container">
-            @include('violations.partials.list')
-        </div>
-
-        <!-- Filter Modal -->
-        <div x-show="showFilter" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center p-4" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
-            <div class="absolute inset-0 bg-gray-900/40 backdrop-blur-sm" @click="showFilter = false"></div>
-            
-            <div class="relative bg-white w-full max-w-[400px] rounded-3xl shadow-2xl overflow-hidden flex flex-col" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="scale-95 opacity-0" x-transition:enter-end="scale-100 opacity-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="scale-100 opacity-100" x-transition:leave-end="scale-95 opacity-0">
-                <div class="p-6">
-                    <div class="flex items-center justify-between mb-6">
-                        <h3 class="text-lg font-black text-gray-900">Filter Pencarian</h3>
-                        <button @click="showFilter = false" class="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full text-gray-500 hover:bg-gray-200 transition-colors">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                        </button>
-                    </div>
-
-                    <div class="space-y-4">
-                        <div>
-                            <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Kategori Pelanggaran</label>
-                            <select x-model="categoryId" class="w-full bg-gray-50 border-transparent rounded-xl px-4 py-3 text-sm font-bold text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all appearance-none">
-                                <option value="">Semua Kategori</option>
-                                @foreach($categories as $cat)
-                                    <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Tanggal Mulai</label>
-                            <input type="date" x-model="dateFrom" class="w-full bg-gray-50 border-transparent rounded-xl px-4 py-3 text-sm font-bold text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-black text-gray-700 uppercase tracking-wider mb-2">Tanggal Akhir</label>
-                            <input type="date" x-model="dateTo" class="w-full bg-gray-50 border-transparent rounded-xl px-4 py-3 text-sm font-bold text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all">
-                        </div>
-                    </div>
-
-                    <div class="mt-8 flex gap-3">
-                        <button @click="categoryId = ''; dateFrom = ''; dateTo = ''; showFilter = false" class="flex-1 py-3.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-black hover:bg-gray-200 transition-colors">
-                            Reset
-                        </button>
-                        <button @click="showFilter = false" class="flex-1 py-3.5 bg-purple-600 text-white rounded-xl text-sm font-black hover:bg-purple-700 transition-colors shadow-lg shadow-purple-500/30">
-                            Terapkan
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <!-- Single Delete Form -->
+        <form id="single-delete-form" method="POST" class="hidden">
+            @csrf
+            @method('DELETE')
+        </form>
 
     </div>
 
+    @push('scripts')
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+
     <script>
-        function violationSearch() {
-            return {
-                search: '',
-                categoryId: '',
-                dateFrom: '',
-                dateTo: '',
-                showFilter: false,
-                selectedIds: [],
+        let table;
 
-                get hasActiveFilter() {
-                    return this.categoryId !== '' || this.dateFrom !== '' || this.dateTo !== '';
-                },
-
-                get selectAll() {
-                    const checkboxes = document.querySelectorAll('#violation-list-container input[type="checkbox"][x-model="selectedIds"]');
-                    if (checkboxes.length === 0) return false;
-                    return this.selectedIds.length === checkboxes.length;
-                },
-                set selectAll(value) {
-                    const checkboxes = document.querySelectorAll('#violation-list-container input[type="checkbox"][x-model="selectedIds"]');
-                    if (value) {
-                        this.selectedIds = Array.from(checkboxes).map(cb => cb.value);
-                    } else {
-                        this.selectedIds = [];
+        $(document).ready(function () {
+            table = $('#violationsTable').DataTable({
+                pageLength: 10,
+                lengthMenu: [10, 25, 50, 100],
+                order: [[4, 'desc']], // Sort by Tanggal default
+                language: {
+                    info: "Menampilkan _START_ - _END_ dari _TOTAL_ pelanggaran",
+                    infoEmpty: "Menampilkan 0 data",
+                    infoFiltered: "(disaring dari _MAX_ total data)",
+                    lengthMenu: "Tampilkan _MENU_",
+                    zeroRecords: "Tidak ada pelanggaran yang sesuai",
+                    paginate: {
+                        previous: "&lsaquo;",
+                        next: "&rsaquo;"
                     }
                 },
+                dom: '<"top">rt<"p-4 bg-white flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100"<"flex items-center gap-4"li>p><"clear">'
+            });
 
-                init() {
-                    this.$watch('search', () => { this.fetchData(); this.selectedIds = []; });
-                    this.$watch('categoryId', () => { this.fetchData(); this.selectedIds = []; });
-                    this.$watch('dateFrom', () => { this.fetchData(); this.selectedIds = []; });
-                    this.$watch('dateTo', () => { this.fetchData(); this.selectedIds = []; });
-                },
-                fetchData() {
-                    let url = new URL('{{ route('violations.index') }}');
-                    if (this.search) url.searchParams.append('search', this.search);
-                    if (this.categoryId) url.searchParams.append('category_id', this.categoryId);
-                    if (this.dateFrom) url.searchParams.append('date_from', this.dateFrom);
-                    if (this.dateTo) url.searchParams.append('date_to', this.dateTo);
+            // Live Search
+            $('#dt_search').on('keyup input', function () {
+                table.search(this.value).draw();
+            });
 
-                    fetch(url, {
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest'
-                        }
-                    })
-                    .then(response => response.text())
-                    .then(html => {
-                        document.getElementById('violation-list-container').innerHTML = html;
-                    });
-                },
-                confirmBulkDelete() {
-                    Swal.fire({
-                        title: 'Hapus ' + this.selectedIds.length + ' Data Pelanggaran?',
-                        text: "Data yang dihapus tidak dapat dikembalikan.",
-                        icon: 'warning',
-                        position: 'bottom',
-                        showCancelButton: true,
-                        confirmButtonColor: '#ef4444',
-                        cancelButtonColor: '#f3f4f6',
-                        confirmButtonText: 'Ya, Hapus Semua',
-                        cancelButtonText: '<span class="text-gray-700">Batal</span>',
-                        showClass: { popup: 'animate__animated animate__slideInUp animate__faster' },
-                        hideClass: { popup: 'animate__animated animate__slideOutDown animate__faster' },
-                        customClass: {
-                            popup: 'rounded-t-[2.5rem] pb-8 pt-4 w-full m-0 max-w-full sm:max-w-[400px] sm:rounded-3xl sm:pb-6',
-                            title: 'text-xl font-black text-gray-900',
-                            htmlContainer: 'text-sm font-bold text-gray-500',
-                            actions: 'w-full flex-col gap-2 mt-6 px-4',
-                            confirmButton: 'w-full rounded-2xl px-6 py-3.5 font-black text-sm shadow-lg shadow-red-500/30 m-0',
-                            cancelButton: 'w-full rounded-2xl px-6 py-3.5 font-black text-sm m-0 border border-gray-200'
-                        }
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            document.getElementById('bulk-delete-form').submit();
-                        }
-                    });
+            // Category Filter (Column 3)
+            $('#dt_category').on('change', function () {
+                table.column(3).search(this.value).draw();
+            });
+
+            // Reset Filter
+            $('#btnReset').on('click', function () {
+                $('#dt_search').val('');
+                $('#dt_category').val('');
+                table.search('').columns().search('').draw();
+            });
+
+            // Checkbox Bulk Actions
+            $('#selectAllDesktop').on('change', function () {
+                $('.row-checkbox').prop('checked', this.checked);
+                updateBulkBar();
+            });
+
+            $(document).on('change', '.row-checkbox', function () {
+                updateBulkBar();
+            });
+
+            function updateBulkBar() {
+                const checkedCount = $('.row-checkbox:checked').length;
+                $('#selectedCount').text(checkedCount);
+                if (checkedCount > 0) {
+                    $('#bulkActionBar').removeClass('hidden');
+                } else {
+                    $('#bulkActionBar').addClass('hidden');
+                    $('#selectAllDesktop').prop('checked', false);
                 }
-            };
+            }
+
+            // Bulk Delete Action
+            $('#btnBulkDeleteDesktop').on('click', function () {
+                const ids = $('.row-checkbox:checked').map(function () {
+                    return this.value;
+                }).get();
+
+                Swal.fire({
+                    title: 'Hapus ' + ids.length + ' Pelanggaran?',
+                    html: `Apakah Anda yakin ingin menghapus <b>${ids.length}</b> data pelanggaran terpilih?<br><span class="text-xs text-red-500 font-bold mt-1 block">Tindakan ini tidak dapat dibatalkan.</span>`,
+                    icon: 'warning',
+                    position: 'bottom',
+                    showCancelButton: true,
+                    confirmButtonColor: '#ef4444',
+                    cancelButtonColor: '#f3f4f6',
+                    confirmButtonText: 'Ya, Hapus Semua',
+                    cancelButtonText: '<span class="text-gray-700">Batal</span>',
+                    showClass: { popup: 'animate__animated animate__slideInUp animate__faster' },
+                    hideClass: { popup: 'animate__animated animate__slideOutDown animate__faster' },
+                    customClass: {
+                        popup: 'rounded-t-[2.5rem] pb-8 pt-4 w-full m-0 max-w-full sm:max-w-[400px] sm:rounded-3xl sm:pb-6',
+                        title: 'text-xl font-black text-gray-900',
+                        htmlContainer: 'text-sm font-bold text-gray-500',
+                        actions: 'w-full flex-col gap-2 mt-6 px-4',
+                        confirmButton: 'w-full rounded-2xl px-6 py-3.5 font-black text-sm shadow-lg shadow-red-500/30 m-0',
+                        cancelButton: 'w-full rounded-2xl px-6 py-3.5 font-black text-sm m-0 border border-gray-200'
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        const form = document.getElementById('bulk-delete-form-desktop');
+                        // Clear previous hidden inputs
+                        $(form).find('input[name="ids[]"]').remove();
+                        ids.forEach(id => {
+                            $(form).append(`<input type="hidden" name="ids[]" value="${id}">`);
+                        });
+                        form.submit();
+                    }
+                });
+            });
+        });
+
+        function confirmDeleteViolation(url, studentName) {
+            Swal.fire({
+                title: 'Hapus Catatan Pelanggaran?',
+                html: `Apakah Anda yakin ingin menghapus catatan pelanggaran siswa <b>${studentName}</b>?<br><span class="text-xs text-red-500 font-bold mt-1 block">Data yang dihapus tidak dapat dikembalikan.</span>`,
+                icon: 'warning',
+                position: 'bottom',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#f3f4f6',
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: '<span class="text-gray-700">Batal</span>',
+                showClass: { popup: 'animate__animated animate__slideInUp animate__faster' },
+                hideClass: { popup: 'animate__animated animate__slideOutDown animate__faster' },
+                customClass: {
+                    popup: 'rounded-t-[2.5rem] pb-8 pt-4 w-full m-0 max-w-full sm:max-w-[400px] sm:rounded-3xl sm:pb-6',
+                    title: 'text-xl font-black text-gray-900',
+                    htmlContainer: 'text-sm font-bold text-gray-500',
+                    actions: 'w-full flex-col gap-2 mt-6 px-4',
+                    confirmButton: 'w-full rounded-2xl px-6 py-3.5 font-black text-sm shadow-lg shadow-red-500/30 m-0',
+                    cancelButton: 'w-full rounded-2xl px-6 py-3.5 font-black text-sm m-0 border border-gray-200'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const form = document.getElementById('single-delete-form');
+                    form.action = url;
+                    form.submit();
+                }
+            });
         }
     </script>
+    @endpush
 </x-app-layout>

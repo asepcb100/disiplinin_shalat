@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DutyLog;
-use App\Models\DutySchedule;
+use App\Models\AcademicPeriod;
 use App\Models\Attendance;
-use App\Models\AcademicYear;
 use App\Models\AttendanceRule;
+use App\Models\DutyLog;
 use App\Services\LateViolationService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -17,6 +16,7 @@ class DutyLogController extends Controller
     public function index()
     {
         $logs = DutyLog::with(['schedule.teacher', 'student'])->latest()->get();
+
         return view('duty_logs.index', compact('logs'));
     }
 
@@ -45,25 +45,31 @@ class DutyLogController extends Controller
             }
 
             DB::commit();
+
             return redirect()->route('duty-logs.index')->with('success', 'Duty log created successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+
             return back()->with('error', 'Failed to create duty log.')->withInput();
         }
     }
 
     protected function syncAttendance(DutyLog $log)
     {
-        $activeYear = AcademicYear::where('is_active', true)->first();
-        if (!$activeYear) return;
+        $activePeriod = AcademicPeriod::current();
+        if (! $activePeriod) {
+            return;
+        }
 
         // Ensure we have the student's class room
         $student = $log->student;
-        if (!$student || !$student->class_id) return;
+        if (! $student || ! $student->class_id) {
+            return;
+        }
 
         $schedule = $log->schedule;
 
-            Attendance::updateOrCreate(
+        Attendance::updateOrCreate(
             [
                 'student_id' => $log->student_id,
                 'date' => $schedule->date,
@@ -71,7 +77,7 @@ class DutyLogController extends Controller
             ],
             [
                 'class_id' => $student->class_id,
-                'academic_year_id' => $activeYear->id,
+                'academic_period_id' => $activePeriod->id,
                 'status' => 'terlambat',
                 'check_in_time' => $log->time,
                 'recorded_by' => auth()->id() ?? $schedule->teacher->user_id, // Fallback to scheduled teacher's user_id if not authenticated
@@ -93,6 +99,7 @@ class DutyLogController extends Controller
     public function destroy(DutyLog $dutyLog)
     {
         $dutyLog->delete();
+
         return redirect()->route('duty-logs.index')->with('success', 'Duty log deleted successfully.');
     }
 }

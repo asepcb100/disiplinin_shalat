@@ -7,7 +7,6 @@ use App\Models\SchoolProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SchoolProfileTest extends TestCase
@@ -17,11 +16,11 @@ class SchoolProfileTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Buat role admin
         $this->adminRole = Role::create(['name' => 'admin']);
         $this->userRole = Role::create(['name' => 'teacher']);
-        
+
         $this->admin = User::factory()->create(['role_id' => $this->adminRole->id, 'role' => 'admin']);
         $this->user = User::factory()->create(['role_id' => $this->userRole->id, 'role' => 'teacher']);
     }
@@ -60,11 +59,52 @@ class SchoolProfileTest extends TestCase
     public function test_singleton_behavior_is_maintained()
     {
         SchoolProfile::current();
-        
+
         $this->actingAs($this->admin)->put(route('school-profiles.update'), [
             'name' => 'SMKN 1 Baru',
         ]);
 
         $this->assertEquals(1, SchoolProfile::count());
+    }
+
+    public function test_login_landing_uses_custom_school_background_when_set()
+    {
+        $backgroundPath = public_path('uploads/profiles/custom-bg.webp');
+        $directory = dirname($backgroundPath);
+
+        if (! is_dir($directory)) {
+            mkdir($directory, 0777, true);
+        }
+
+        file_put_contents($backgroundPath, 'fake-image-content');
+
+        SchoolProfile::create([
+            'name' => 'SMKN 1 Jakarta',
+            'image_background' => 'uploads/profiles/custom-bg.webp',
+        ]);
+
+        $response = $this->get(route('landing'));
+
+        $response->assertOk();
+        $response->assertSee('uploads/profiles/custom-bg.webp');
+    }
+
+    public function test_admin_can_upload_school_background_image()
+    {
+        $file = UploadedFile::fake()->image('background.jpg', 1200, 800);
+
+        $response = $this->actingAs($this->admin)->put(route('school-profiles.update'), [
+            'name' => 'SMKN 1 Baru',
+            'image_background' => $file,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $profile = SchoolProfile::first();
+
+        $this->assertNotNull($profile);
+        $this->assertNotNull($profile->image_background);
+        $this->assertStringStartsWith('uploads/profiles/', $profile->image_background);
     }
 }

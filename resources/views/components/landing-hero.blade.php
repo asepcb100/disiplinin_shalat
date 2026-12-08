@@ -1,5 +1,12 @@
+@php
+    $schoolProfile = \App\Models\SchoolProfile::first();
+    $schoolBackground = $schoolProfile && $schoolProfile->image_background && file_exists(public_path($schoolProfile->image_background))
+        ? asset($schoolProfile->image_background)
+        : asset('images/bg_sekolah.png');
+@endphp
+
 <div class="relative lg:w-[54%] min-h-[16vh] lg:min-h-0 lg:h-screen flex flex-col justify-between overflow-hidden bg-cover bg-center"
-     style="background-image: url('{{ asset('images/bg_sekolah.png') }}');">
+     style="background-image: url('{{ $schoolBackground }}');">
     <div class="absolute inset-0 bg-gradient-to-br from-teal-950/95 via-teal-900/85 to-cyan-800/70"></div>
     <div class="absolute inset-x-0 bottom-0 h-24 sm:h-48 bg-gradient-to-t from-teal-950/90 to-transparent"></div>
 

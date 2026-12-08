@@ -2,13 +2,13 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
+use App\Models\AcademicYear;
+use App\Models\ClassRoom;
 use App\Models\Jabatan;
-use App\Models\TeacherJabatan;
 use App\Models\JabatanPermission;
 use App\Models\Teacher;
-use App\Models\ClassRoom;
-use App\Models\AcademicYear;
+use App\Models\TeacherJabatan;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 class JabatanSeeder extends Seeder
@@ -16,7 +16,9 @@ class JabatanSeeder extends Seeder
     public function run(): void
     {
         $academicYear = AcademicYear::where('is_active', true)->first();
-        if (!$academicYear) return;
+        if (! $academicYear) {
+            return;
+        }
 
         // 1. Create Master Jabatans
         $jabatans = [
@@ -38,7 +40,7 @@ class JabatanSeeder extends Seeder
         JabatanPermission::create(['id' => Str::uuid(), 'jabatan_id' => $wakasis->id, 'permission_code' => 'manage_sanctions']);
         JabatanPermission::create(['id' => Str::uuid(), 'jabatan_id' => $wakasis->id, 'permission_code' => 'kelola-master-ekskul']);
         JabatanPermission::create(['id' => Str::uuid(), 'jabatan_id' => $wakasis->id, 'permission_code' => 'lihat-rekap-ekskul-sekolah']);
-        
+
         $bk = Jabatan::where('code', 'bk')->first();
         JabatanPermission::create(['id' => Str::uuid(), 'jabatan_id' => $bk->id, 'permission_code' => 'manage_sanctions']);
 

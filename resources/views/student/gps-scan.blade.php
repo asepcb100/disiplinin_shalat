@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -37,7 +37,7 @@
 
         body { overflow: hidden; height: 100dvh; }
 
-        /* ── Full-screen Map ─────────────────────────── */
+        /* â”€â”€ Full-screen Map â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
         #map {
             position: fixed;
             inset: 0;
@@ -46,7 +46,7 @@
             z-index: 0;
         }
 
-        /* ── Top Bar ─────────────────────────────────── */
+        /* â”€â”€ Top Bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
         #top-bar {
             position: fixed;
             top: 0;
@@ -151,7 +151,7 @@
             margin-top: 2px;
         }
 
-        /* ── Locate Me Button ────────────────────────── */
+        /* â”€â”€ Locate Me Button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
         #locate-btn {
             position: fixed;
             right: 16px;
@@ -173,7 +173,7 @@
         #locate-btn:active { transform: scale(0.92); }
         #locate-btn.locating { color: var(--amber); }
 
-        /* ── Bottom Sheet ────────────────────────────── */
+        /* â”€â”€ Bottom Sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
         #bottom-sheet {
             position: fixed;
             bottom: 0;
@@ -289,6 +289,78 @@
             margin-top: 3px;
         }
 
+        /* Rule info box */
+        .rule-box {
+            background: var(--bg-soft);
+            border-radius: 16px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+        }
+
+        .rule-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+            margin-bottom: 8px;
+        }
+
+        .rule-shift {
+            margin-left: auto;
+            background: rgba(0, 177, 79, 0.10);
+            border: 1px solid rgba(0, 177, 79, 0.22);
+            color: var(--green-dark);
+            border-radius: 6px;
+            padding: 2px 7px;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+
+        .rule-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px 14px;
+        }
+
+        .rule-item {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .rule-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ink-soft);
+        }
+
+        .rule-value {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .rule-value.late { color: var(--red); }
+        .rule-value.tolerance { color: var(--amber-dark); }
+
+        .rule-empty {
+            background: var(--bg-soft);
+            border: 1px dashed var(--border);
+            border-radius: 14px;
+            padding: 11px 14px;
+            margin-bottom: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ink-mute);
+            text-align: center;
+        }
+
         /* Radius / GPS info */
         #radius-info {
             display: flex;
@@ -368,7 +440,7 @@
 
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        /* ── Toast ───────────────────────────────────── */
+        /* â”€â”€ Toast â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
         #toast {
             position: fixed;
             top: calc(env(safe-area-inset-top, 12px) + 92px);
@@ -408,7 +480,7 @@
             line-height: 1.35;
         }
 
-        /* ── Fake GPS Warning ────────────────────────── */
+        /* â”€â”€ Fake GPS Warning â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
         #fake-gps-warning {
             position: fixed;
             inset: 0;
@@ -461,10 +533,10 @@
 </head>
 <body>
 
-<!-- ── Full Screen Map ── -->
+<!-- â”€â”€ Full Screen Map â”€â”€ -->
 <div id="map"></div>
 
-<!-- ── Top Bar ── -->
+<!-- â”€â”€ Top Bar â”€â”€ -->
 <div id="top-bar">
     <div class="top-inner">
         <a href="{{ route('dashboard') }}" class="back-btn" aria-label="Kembali">
@@ -474,7 +546,7 @@
         </a>
         <div class="location-card">
             <div class="location-label">Lokasi Absen</div>
-            <div class="location-name searching" id="active-location-name">Mencari lokasi…</div>
+            <div class="location-name searching" id="active-location-name">Mencari lokasiâ€¦</div>
             <div class="location-sub" id="active-location-sub">Menunggu sinyal GPS</div>
         </div>
         <div class="time-pill">
@@ -484,14 +556,14 @@
     </div>
 </div>
 
-<!-- ── Locate Me ── -->
+<!-- â”€â”€ Locate Me â”€â”€ -->
 <button id="locate-btn" aria-label="Lokasi saya">
     <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
         <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v2m0 16v2M2 12h2m16 0h2m-4.22-7.78-1.42 1.42M7.64 16.36l-1.42 1.42m0-11.56 1.42 1.42m8.72 8.72 1.42 1.42M12 7a5 5 0 100 10A5 5 0 0012 7z"/>
     </svg>
 </button>
 
-<!-- ── Bottom Sheet ── -->
+<!-- â”€â”€ Bottom Sheet â”€â”€ -->
 <div id="bottom-sheet">
     <div class="sheet-inner">
         <div class="sheet-handle"></div>
@@ -511,7 +583,7 @@
                     {{ $todayRecord?->check_in_time ? \Carbon\Carbon::parse($todayRecord->check_in_time)->format('H:i') : 'Belum' }}
                 </div>
                 <div class="status-sub" id="checkin-status">
-                    @if($todayRecord?->check_in_time) ✓ Tercatat @else Belum absen masuk @endif
+                    @if($todayRecord?->check_in_time) âœ“ Tercatat @else Belum absen masuk @endif
                 </div>
             </div>
             <div class="status-box">
@@ -520,16 +592,50 @@
                     {{ $todayRecord?->check_out_time ? \Carbon\Carbon::parse($todayRecord->check_out_time)->format('H:i') : 'Belum' }}
                 </div>
                 <div class="status-sub" id="checkout-status">
-                    @if($todayRecord?->check_out_time) ✓ Tercatat @else Belum absen pulang @endif
+                    @if($todayRecord?->check_out_time) âœ“ Tercatat @else Belum absen pulang @endif
                 </div>
             </div>
         </div>
+
+        @if($rule)
+        <div class="rule-box">
+            <div class="rule-header">
+                <span class="status-dot in"></span>
+                Aturan Absensi Hari Ini
+                @if($shift !== 'full')
+                    <span class="rule-shift">Shift {{ $shift }}</span>
+                @endif
+            </div>
+            <div class="rule-grid">
+                <div class="rule-item">
+                    <span class="rule-label">Mulai Masuk</span>
+                    <span class="rule-value">{{ \Carbon\Carbon::parse($rule->checkin_start_time)->format('H:i') }}</span>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-label">Batas Telat</span>
+                    <span class="rule-value late">{{ \Carbon\Carbon::parse($rule->late_threshold_time)->format('H:i') }}</span>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-label">Toleransi</span>
+                    <span class="rule-value tolerance">{{ $rule->late_tolerance_minutes }} mnt</span>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-label">Pulang</span>
+                    <span class="rule-value">{{ \Carbon\Carbon::parse($rule->checkout_start_time)->format('H:i') }}â€“{{ \Carbon\Carbon::parse($rule->checkout_end_time)->format('H:i') }}</span>
+                </div>
+            </div>
+        </div>
+        @else
+        <div class="rule-empty">
+            Pengaturan jam absensi hari ini belum tersedia. Hubungi administrator.
+        </div>
+        @endif
 
         <div id="radius-info">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24">
                 <path stroke="#f6a200" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 119.5 9 2.5 2.5 0 0112 11.5z"/>
             </svg>
-            <span id="radius-text" class="searching">Mencari posisi GPS Anda…</span>
+            <span id="radius-text" class="searching">Mencari posisi GPS Andaâ€¦</span>
         </div>
 
         <button id="absen-btn"
@@ -537,7 +643,7 @@
             @if($todayRecord?->check_in_time && $todayRecord?->check_out_time) disabled @endif>
             <span class="btn-label" id="btn-label">
                 @if($todayRecord?->check_in_time && $todayRecord?->check_out_time)
-                    ✅ Absen Selesai Hari Ini
+                    âœ… Absen Selesai Hari Ini
                 @elseif($todayRecord?->check_in_time)
                     Absen Pulang
                 @else
@@ -549,7 +655,7 @@
     </div>
 </div>
 
-<!-- ── Toast ── -->
+<!-- â”€â”€ Toast â”€â”€ -->
 <div id="toast">
     <div class="toast-inner success" id="toast-inner">
         <svg width="20" height="20" fill="none" viewBox="0 0 24 24" id="toast-icon">
@@ -559,18 +665,18 @@
     </div>
 </div>
 
-<!-- ── Fake GPS Warning ── -->
+<!-- â”€â”€ Fake GPS Warning â”€â”€ -->
 <div id="fake-gps-warning">
-    <div class="warn-icon">🚫</div>
-    <h2>GPS Palsu Terdeteksi!</h2>
-    <p>Sistem mendeteksi Anda menggunakan aplikasi mock GPS atau lokasi palsu.<br><br>Matikan aplikasi fake GPS dan coba lagi untuk melanjutkan absen.</p>
+    <div class="warn-icon">⚠️</div>
+    <h2 id="fake-gps-warning-title">GPS Palsu Terdeteksi!</h2>
+    <p id="fake-gps-warning-msg">Sistem mendeteksi indikasi lokasi palsu/mock GPS.<br><br>Matikan aplikasi fake GPS/mock location dan coba lagi untuk melanjutkan absen.</p>
 </div>
 
 <!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
-// ── Constants ──────────────────────────────────────────────────────────────
+// â”€â”€ Constants â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const LOCATIONS = @json($locations);
 const CSRF = document.querySelector('meta[name="csrf-token"]').content;
 let alreadyCheckedIn  = @json((bool) ($todayRecord?->check_in_time));
@@ -579,7 +685,7 @@ const PROCESS_URL = '{{ route("student.gps.process") }}';
 
 const $ = (id) => document.getElementById(id);
 
-// ── State ──────────────────────────────────────────────────────────────────
+// â”€â”€ State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 let map, myMarker, myCircle, watchId;
 let currentLat = null, currentLon = null, currentAccuracy = null;
 let validatedLocationId = null;
@@ -589,7 +695,7 @@ let followMode = true;
 let lastAccuracyValues = [];
 const MAX_ACCURACY_HISTORY = 5;
 
-// ── Live Clock ─────────────────────────────────────────────────────────────
+// â”€â”€ Live Clock â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const DAYS = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 
@@ -608,7 +714,7 @@ function updateClock() {
 updateClock();
 setInterval(updateClock, 1000);
 
-// ── Map Init (centers on active GPS location) ──────────────────────────────
+// â”€â”€ Map Init (centers on active GPS location) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const initialCenter = LOCATIONS.length
     ? [parseFloat(LOCATIONS[0].latitude), parseFloat(LOCATIONS[0].longitude)]
     : [-6.9175, 107.6191];
@@ -661,7 +767,7 @@ LOCATIONS.forEach(loc => {
 map.on('dragstart', () => { followMode = false; });
 map.on('zoomstart', () => { followMode = false; });
 
-// ── My Location Marker ─────────────────────────────────────────────────────
+// â”€â”€ My Location Marker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const myIcon = L.divIcon({
     html: `<div class="my-location-pulse"></div>`,
     className: '',
@@ -669,44 +775,85 @@ const myIcon = L.divIcon({
     iconAnchor: [10, 10],
 });
 
-// ── Anti Fake GPS Detection ────────────────────────────────────────────────
+// ── Anti Fake GPS Detection ───────────────────────────────────────────────
 let lastPositionTime = null;
+let lastPositionCoords = null;
+let fakeGpsStrikes = 0;
+let fakeGpsBlocked = false;
+let clientMockSignals = [];
+let positionIsMocked = false;
 
-function detectFakeGps(position) {
-    const acc = position.coords.accuracy;
-    const now = Date.now();
-
-    lastAccuracyValues.push(acc);
-    if (lastAccuracyValues.length > MAX_ACCURACY_HISTORY) {
-        lastAccuracyValues.shift();
+function detectClientIntegrity() {
+    const reasons = [];
+    try {
+        const ua = navigator.userAgent || '';
+        const isAndroid = /Android/i.test(ua);
+        if (navigator.webdriver) reasons.push('webdriver');
+        if (window.__DISIPLIN_USB_DEBUGGING__ === true) reasons.push('usb_debug_bridge');
+        if (window.__DISIPLIN_MOCK_PROVIDER__ === true) reasons.push('mock_provider_bridge');
+        const wGap = Math.abs((window.outerWidth - window.innerWidth));
+        const hGap = Math.abs((window.outerHeight - window.innerHeight));
+        if (isAndroid && (wGap > 160 || hGap > 160)) reasons.push('debug_overlay_suspect');
+    } catch (e) {}
+    if (reasons.includes('usb_debug_bridge')) { showFakeGpsWarning(['usb_debug']); return true; }
+    if (reasons.includes('mock_provider_bridge') || reasons.includes('webdriver')) {
+        clientMockSignals.push(...reasons); fakeGpsStrikes += 2; showFakeGpsWarning(reasons); return true;
     }
-
-    // Red flag 1: Accuracy suspiciously perfect (< 2m)
-    if (acc < 2) {
-        showFakeGpsWarning();
-        return true;
-    }
-
-    // Red flag 2: Accuracy jumps wildly
-    if (lastAccuracyValues.length >= 3) {
-        const min = Math.min(...lastAccuracyValues);
-        const max = Math.max(...lastAccuracyValues);
-        if (max / min > 10 && min < 5) {
-            showFakeGpsWarning();
-            return true;
-        }
-    }
-
-    lastPositionTime = now;
+    if (reasons.length) { clientMockSignals.push(...reasons); fakeGpsStrikes++; }
     return false;
 }
 
-function showFakeGpsWarning() {
-    const el = $('fake-gps-warning');
-    if (el) { el.style.display = 'flex'; }
+function detectFakeGps(position) {
+    if (fakeGpsBlocked) return true;
+    const acc = position.coords.accuracy;
+    const speed = position.coords.speed;
+    const alt = position.coords.altitude;
+    const now = Date.now();
+    const reasons = [];
+    lastAccuracyValues.push(acc);
+    if (lastAccuracyValues.length > MAX_ACCURACY_HISTORY) lastAccuracyValues.shift();
+    if (position.mocked === true || position.coords?.mocked === true) { reasons.push('mocked_flag'); positionIsMocked = true; }
+    if (acc > 0 && acc < 1) reasons.push('accuracy_too_perfect');
+    if (acc > 0 && acc < 5 && alt === 0 && speed === 0) reasons.push('static_perfect_fix');
+    if (lastAccuracyValues.length >= 3) {
+        const min = Math.min(...lastAccuracyValues);
+        const max = Math.max(...lastAccuracyValues);
+        if (min > 0 && max / min > 15) reasons.push('accuracy_jump');
+    }
+    if (lastPositionCoords && lastPositionTime) {
+        const dt = (now - lastPositionTime) / 1000;
+        if (dt > 0 && dt < 15) {
+            const dist = haversine(lastPositionCoords.lat, lastPositionCoords.lon, position.coords.latitude, position.coords.longitude);
+            if (dist > 250 && (dist/dt) > 60) reasons.push('teleport');
+        }
+    }
+    lastPositionCoords = { lat: position.coords.latitude, lon: position.coords.longitude };
+    lastPositionTime = now;
+    if (reasons.length) {
+        clientMockSignals = [...new Set([...clientMockSignals, ...reasons])];
+        fakeGpsStrikes++;
+        if (fakeGpsStrikes >= 2 || reasons.includes('mocked_flag') || reasons.includes('teleport')) { showFakeGpsWarning(reasons); return true; }
+    } else if (fakeGpsStrikes > 0) { fakeGpsStrikes = Math.max(0, fakeGpsStrikes - 1); }
+    return false;
 }
 
-// ── GPS Watching (map follows the GPS position) ────────────────────────────
+function showFakeGpsWarning(reasons = []) {
+    fakeGpsBlocked = true;
+    isInRange = false;
+    updateButton();
+    const el = $('fake-gps-warning');
+    if (el) el.style.display = 'flex';
+    const title = $('fake-gps-warning-title');
+    const msg = $('fake-gps-warning-msg');
+    if (reasons.includes('usb_debug')) {
+        if (title) title.textContent = 'USB Debugging Terdeteksi!';
+        if (msg) msg.innerHTML = 'Sistem mendeteksi perangkat dalam mode <b>USB Debugging/Developer Debug</b>.<br><br>Matikan USB Debugging di Opsi Pengembang, lalu buka ulang halaman presensi.';
+        return;
+    }
+    if (title) title.textContent = 'GPS Palsu Terdeteksi!';
+    if (msg) msg.innerHTML = 'Sistem mendeteksi indikasi <b>lokasi palsu/mock GPS</b>.<br><br>Matikan aplikasi fake GPS/mock location dan coba lagi.';
+}
+// â”€â”€ GPS Watching (map follows the GPS position) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function startWatching() {
     if (!navigator.geolocation) {
         setRadiusText('GPS tidak didukung di browser ini.', 'out-range');
@@ -714,7 +861,7 @@ function startWatching() {
         return;
     }
 
-    setRadiusText('Mencari posisi GPS Anda…', 'searching');
+    setRadiusText('Mencari posisi GPS Andaâ€¦', 'searching');
 
     watchId = navigator.geolocation.watchPosition(
         onPositionSuccess,
@@ -772,7 +919,7 @@ function onPositionError(err) {
     setLocationName('Lokasi tidak ditemukan', 'out-range', 'Periksa izin dan sinyal GPS');
 }
 
-// ── Validate Position (client-side) ───────────────────────────────────────
+// â”€â”€ Validate Position (client-side) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function validatePosition(lat, lon, accuracy) {
     if (accuracy > 300) {
         setRadiusText(`Sinyal GPS lemah (akurasi: ${Math.round(accuracy)}m). Pindah ke area terbuka.`, 'out-range');
@@ -803,17 +950,17 @@ function validatePosition(lat, lon, accuracy) {
     validatedLocationId = inRadius ? nearest.id : null;
 
     if (inRadius) {
-        setRadiusText(`✓ Anda berada dalam area ${nearest.name} (${Math.round(nearestDist)}m)`, 'in-range');
+        setRadiusText(`âœ“ Anda berada dalam area ${nearest.name} (${Math.round(nearestDist)}m)`, 'in-range');
         setLocationName(nearest.name, 'in-range', `${Math.round(nearestDist)}m dari titik absen`);
     } else {
-        setRadiusText(`✗ ${Math.round(nearestDist)}m dari ${nearest.name} — Radius: ${nearest.radius_meters}m`, 'out-range');
+        setRadiusText(`âœ— ${Math.round(nearestDist)}m dari ${nearest.name} â€” Radius: ${nearest.radius_meters}m`, 'out-range');
         setLocationName(nearest.name, 'out-range', `Di luar radius ${nearest.radius_meters}m`);
     }
 
     updateButton();
 }
 
-// ── Haversine Distance ─────────────────────────────────────────────────────
+// â”€â”€ Haversine Distance â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function haversine(lat1, lon1, lat2, lon2) {
     const R = 6371000;
     const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -822,7 +969,7 @@ function haversine(lat1, lon1, lat2, lon2) {
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
 }
 
-// ── UI Helpers ─────────────────────────────────────────────────────────────
+// â”€â”€ UI Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function setRadiusText(msg, className) {
     const el = $('radius-text');
     if (!el) { return; }
@@ -840,16 +987,14 @@ function setLocationName(name, className, sub) {
 function updateButton() {
     const btn = $('absen-btn');
     if (!btn) { return; }
-
-    // Sudah absen masuk + pulang: kunci tombol nonaktif selamanya.
     if (alreadyCheckedIn && alreadyCheckedOut) {
         btn.disabled = true;
         btn.style.opacity = '1';
         return;
     }
-
-    btn.disabled = !isInRange;
-    btn.style.opacity = isInRange ? '1' : '0.45';
+    const blocked = fakeGpsBlocked;
+    btn.disabled = !isInRange || blocked;
+    btn.style.opacity = (isInRange && !blocked) ? '1' : '0.45';
 }
 
 function showToast(msg, type = 'success') {
@@ -873,7 +1018,7 @@ function showToast(msg, type = 'success') {
     setTimeout(() => toast.classList.remove('show'), 3500);
 }
 
-// ── Locate Me Button ───────────────────────────────────────────────────────
+// â”€â”€ Locate Me Button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const locateBtn = $('locate-btn');
 if (locateBtn) {
     locateBtn.addEventListener('click', () => {
@@ -894,10 +1039,11 @@ if (locateBtn) {
     });
 }
 
-// ── Absen Button ───────────────────────────────────────────────────────────
+// â”€â”€ Absen Button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const absenBtn = $('absen-btn');
 if (absenBtn) {
     absenBtn.addEventListener('click', async () => {
+        if (fakeGpsBlocked) { showToast('Presensi diblokir karena terdeteksi fake GPS/USB debugging.', 'error'); return; }
         if (isBusy || !isInRange || !currentLat) { return; }
         if (alreadyCheckedIn && alreadyCheckedOut) { return; }
 
@@ -925,6 +1071,8 @@ if (absenBtn) {
                     accuracy: currentAccuracy,
                     location_id: validatedLocationId,
                     type,
+                    client_signals: clientMockSignals,
+                    mocked: positionIsMocked,
                 }),
             });
 
@@ -952,9 +1100,11 @@ if (absenBtn) {
     });
 }
 
-// ── Init ───────────────────────────────────────────────────────────────────
+// â”€â”€ Init â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 updateButton();
+detectClientIntegrity();
 startWatching();
 </script>
 </body>
 </html>
+

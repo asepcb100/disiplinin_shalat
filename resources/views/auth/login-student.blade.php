@@ -40,6 +40,8 @@
                     </div>
                 </div>
 
+                <x-academic-year-badge :active-period="$activePeriod ?? null" accent="teal" />
+
                 <div class="mb-7">
                     <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 text-[10px] font-bold uppercase tracking-wide mb-3">
                         <span class="w-1 h-1 rounded-full bg-teal-500"></span>

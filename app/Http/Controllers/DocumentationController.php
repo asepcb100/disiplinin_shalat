@@ -2,114 +2,83 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DocArticle;
+use App\Models\DocCategory;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class DocumentationController extends Controller
 {
     /**
-     * Get the documentation navigation structure.
-     */
-    public static function getNavigation(): array
-    {
-        return [
-            'PROLOGUE' => [
-                'introduction' => [
-                    'title' => 'Pengenalan Sistem',
-                    'slug' => 'introduction',
-                    'summary' => 'Gambaran umum Sistem Informasi Terpadu Disiplin.in v2.0, arsitektur, dan teknologi yang digunakan.',
-                    'keywords' => 'pengenalan, arsitektur, laravel, rfid, tailwind, fitur, sistem, v2.0, prologue, tentang',
-                ],
-            ],
-            'GETTING STARTED' => [
-                'getting-started' => [
-                    'title' => 'Panduan Memulai',
-                    'slug' => 'getting-started',
-                    'summary' => 'Cara mengakses portal, login sebagai guru/staf atau siswa, dan navigasi dashboard utama.',
-                    'keywords' => 'login, masuk, dashboard, guru, staf, siswa, profil, password, akun, panduan, mulai',
-                ],
-            ],
-            'CORE FEATURES' => [
-                'violations' => [
-                    'title' => 'Kedisiplinan & Pelanggaran',
-                    'slug' => 'violations',
-                    'summary' => 'Pencatatan pelanggaran siswa, sistem poin tata tertib, batas maksimal poin, dan proses sanksi.',
-                    'keywords' => 'pelanggaran, disiplin, poin, sanksi, tata tertib, aturan, surat peringatan, sp, rekap, sanksi',
-                ],
-                'rfid-attendance' => [
-                    'title' => 'Modul Absensi & Scan RFID',
-                    'slug' => 'rfid-attendance',
-                    'summary' => 'Panduan lengkap 3 modul absensi: Absensi Manual, Absensi Tap Kartu (RFID Gate), dan Absensi Ekstrakurikuler.',
-                    'keywords' => 'absensi, rfid, kartu, gerbang, scan, tap, uid, chip, kehadiran, masuk, pulang, izin, sakit, alpha, gate, manual, ekstrakurikuler, eskul',
-                ],
-                'schedules-visits' => [
-                    'title' => 'Jadwal & Kunjungan Rumah',
-                    'slug' => 'schedules-visits',
-                    'summary' => 'Pemantauan jadwal pelajaran aktif harian dan pencatatan kunjungan rumah (home visit) bersama orang tua.',
-                    'keywords' => 'jadwal, pelajaran, jam, kelas, guru, kunjungan, rumah, home visit, orang tua, wali, jadwal harian',
-                ],
-            ],
-            'PUBLIC SERVICES' => [
-                'public-services' => [
-                    'title' => 'Layanan Publik Tanpa Login',
-                    'slug' => 'public-services',
-                    'summary' => 'Akses informasi jadwal, rekap absensi, transparansi poin pelanggaran, dan kunjungan rumah secara terbuka.',
-                    'keywords' => 'publik, tanpa login, informasi, transparan, cek jadwal, cek absensi, cek pelanggaran, cek kunjungan',
-                ],
-            ],
-            'SUPPORT & CONTACT' => [
-                'help-support' => [
-                    'title' => 'Bantuan & Kontak IT',
-                    'slug' => 'help-support',
-                    'summary' => 'Pusat bantuan teknis, pelaporan kendala sistem, dan kontak langsung pengembang (Developer/IT Support).',
-                    'keywords' => 'bantuan, support, kontak, pengembang, developer, it, kendala, error, bug, whatsapp, instagram, asep, septian, baraka',
-                ],
-            ],
-        ];
-    }
-
-    /**
      * Show the documentation page.
      */
-    public function show(Request $request, ?string $page = 'introduction')
+    public function show(Request $request, ?string $page = null): View
     {
-        $navigation = self::getNavigation();
+        // 1. Ambil kategori aktif beserta artikel yang dipublish
+        $categories = DocCategory::with(['publishedArticles' => function ($query) {
+            $query->orderBy('order');
+        }])
+            ->where('is_active', true)
+            ->orderBy('order')
+            ->get();
 
-        // Flatten pages to find the requested page
-        $allPages = collect($navigation)->flatMap(function ($section) {
-            return collect($section);
-        })->keyBy('slug');
+        // 2. Ambil semua artikel untuk urutan navigasi & live search
+        $allArticles = DocArticle::where('is_published', true)
+            ->join('doc_categories', 'doc_articles.category_id', '=', 'doc_categories.id')
+            ->where('doc_categories.is_active', true)
+            ->orderBy('doc_categories.order')
+            ->orderBy('doc_articles.order')
+            ->select('doc_articles.*')
+            ->get();
 
-        if (!$allPages->has($page)) {
-            $page = 'introduction';
+        // 3. Tentukan artikel aktif
+        $slug = $page ?: ($allArticles->first()?->slug ?? 'introduction');
+
+        $article = DocArticle::with(['category', 'images' => function ($q) {
+            $q->orderBy('order');
+        }])
+            ->where('slug', $slug)
+            ->where('is_published', true)
+            ->first();
+
+        // Jika tidak ditemukan, fallback ke artikel pertama
+        if (! $article && $allArticles->isNotEmpty()) {
+            $article = $allArticles->first();
+            $article->load(['category', 'images' => function ($q) {
+                $q->orderBy('order');
+            }]);
         }
 
-        $currentPage = $allPages->get($page);
+        // 4. Hitung Previous & Next Article
+        $prevArticle = null;
+        $nextArticle = null;
 
-        // Find previous and next pages for navigation footer
-        $pageKeys = $allPages->keys()->values();
-        $currentIndex = $pageKeys->search($page);
-        
-        $prevPage = $currentIndex > 0 ? $allPages->get($pageKeys->get($currentIndex - 1)) : null;
-        $nextPage = $currentIndex < $pageKeys->count() - 1 ? $allPages->get($pageKeys->get($currentIndex + 1)) : null;
+        if ($article) {
+            $currentIndex = $allArticles->search(fn ($item) => $item->id === $article->id);
+            if ($currentIndex !== false) {
+                $prevArticle = $currentIndex > 0 ? $allArticles->get($currentIndex - 1) : null;
+                $nextArticle = $currentIndex < $allArticles->count() - 1 ? $allArticles->get($currentIndex + 1) : null;
+            }
+        }
 
-        // Flatten search index for JSON live search
-        $searchIndex = $allPages->values()->map(function ($item) {
+        // 5. Search Index untuk Live Search Modal
+        $searchIndex = $allArticles->map(function ($item) {
             return [
-                'title' => $item['title'],
-                'slug' => $item['slug'],
-                'url' => route('public.docs', $item['slug']),
-                'summary' => $item['summary'],
-                'keywords' => $item['keywords'],
+                'title' => $item->title,
+                'slug' => $item->slug,
+                'url' => route('public.docs', $item->slug),
+                'summary' => $item->summary,
+                'keywords' => $item->keywords,
+                'badge' => $item->effective_badge,
             ];
         })->values();
 
         return view('docs.index', [
-            'navigation' => $navigation,
-            'currentPage' => $currentPage,
-            'slug' => $page,
-            'prevPage' => $prevPage,
-            'nextPage' => $nextPage,
+            'categories' => $categories,
+            'article' => $article,
+            'slug' => $article?->slug ?? $slug,
+            'prevArticle' => $prevArticle,
+            'nextArticle' => $nextArticle,
             'searchIndex' => $searchIndex,
         ]);
     }

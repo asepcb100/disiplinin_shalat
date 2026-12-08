@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AcademicPeriod;
 use App\Models\Extracurricular;
-use App\Models\ExtracurricularSession;
 use App\Models\ExtracurricularAttendance;
+use App\Models\ExtracurricularSession;
 use App\Models\ExtracurricularSessionImage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -29,18 +30,21 @@ class ExtracurricularSessionController extends Controller
 
     public function show(Extracurricular $extracurricular, ExtracurricularSession $session)
     {
-        $activeAcademic = \App\Models\AcademicYear::where('is_active', true)->first();
+        $activePeriod = AcademicPeriod::current();
 
-        $extracurricular->load(['students' => function ($q) use ($activeAcademic) {
+        $extracurricular->load(['students' => function ($q) use ($activePeriod) {
             $q->with('classRoom')
-              ->where('student_extracurriculars.academic_year_id', $activeAcademic->id)
-              ->orderBy('full_name', 'asc');
+                ->when($activePeriod, fn ($q) => $q->where('student_extracurriculars.academic_period_id', $activePeriod->id))
+                ->orderBy('full_name', 'asc');
         }]);
 
         $attendances = $session->attendances()->get()->keyBy('student_id');
         $images = $session->images()->latest()->get();
 
-        return view('extracurriculars.sessions.show', compact('extracurricular', 'session', 'attendances', 'images'));
+        return view('extracurriculars.sessions.show', compact('extracurricular', 'session', 'attendances', 'images', 'activePeriod') + [
+            // Blade still reads $activeAcademic; converted in the view pass.
+            'activeAcademic' => $activePeriod?->academicYear,
+        ]);
     }
 
     public function update(Request $request, Extracurricular $extracurricular, ExtracurricularSession $session)
@@ -61,6 +65,7 @@ class ExtracurricularSessionController extends Controller
     public function destroy(Extracurricular $extracurricular, ExtracurricularSession $session)
     {
         $session->delete();
+
         return redirect()->route('extracurriculars.show', $extracurricular)->with('success', 'Sesi pertemuan berhasil dihapus.');
     }
 
@@ -100,7 +105,7 @@ class ExtracurricularSessionController extends Controller
             foreach ($request->file('images') as $image) {
                 $path = $image->store('extracurricular_images', 'public');
                 $session->images()->create([
-                    'image_path' => '/storage/' . $path,
+                    'image_path' => '/storage/'.$path,
                 ]);
             }
         }
@@ -114,7 +119,7 @@ class ExtracurricularSessionController extends Controller
             $storagePath = substr($image->image_path, 9);
             Storage::disk('public')->delete($storagePath);
         }
-        
+
         $image->delete();
 
         return back()->with('success', 'Foto dokumentasi berhasil dihapus.');

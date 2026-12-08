@@ -2,12 +2,12 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
+use App\Models\Student;
+use App\Models\Teacher;
+use App\Models\User;
 use App\Models\Violation;
 use App\Models\ViolationCategory;
-use App\Models\Student;
-use App\Models\User;
-use App\Models\Teacher;
+use Illuminate\Database\Seeder;
 
 class ViolationSeeder extends Seeder
 {
@@ -19,7 +19,7 @@ class ViolationSeeder extends Seeder
         $teacherUser = User::where('role', 'teacher')->first()
             ?? Teacher::with('user')->first()?->user;
 
-        if ($students->isEmpty() || $categories->isEmpty() || !$teacherUser) {
+        if ($students->isEmpty() || $categories->isEmpty() || ! $teacherUser) {
             return;
         }
 

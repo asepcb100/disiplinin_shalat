@@ -1,20 +1,47 @@
         <div class="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden mb-8">
             @forelse($academicYears as $index => $year)
-                <div class="flex items-center justify-between p-4 {{ $index % 2 == 0 ? 'bg-white' : 'bg-slate-100' }} border-b border-gray-200 last:border-0 relative hover:bg-purple-50 transition-colors">
+                <div class="flex items-start justify-between gap-3 p-4 {{ $index % 2 == 0 ? 'bg-white' : 'bg-slate-100' }} border-b border-gray-200 last:border-0 relative hover:bg-purple-50 transition-colors">
                     
                     <!-- Info -->
-                    <div class="flex-1 min-w-0 pr-4">
-                        <div class="flex items-center gap-2 mb-1">
-                            <h4 class="text-[13px] font-black text-gray-900 truncate">{{ $year->year_label }}</h4>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 mb-1 flex-wrap">
+                            <a href="{{ route('academic-years.show', $year) }}" class="text-[13px] font-black text-gray-900 hover:text-purple-600 transition-colors truncate">{{ $year->year_label }}</a>
                             @if($year->is_active)
                                 <span class="px-2 py-0.5 rounded-md bg-green-100 text-green-700 text-[9px] font-black uppercase tracking-wider">Aktif</span>
                             @endif
+                            @if($year->periods->count() < 2)
+                                <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[9px] font-black uppercase tracking-wider">Semester Kurang</span>
+                            @endif
                         </div>
-                        <p class="text-[11px] font-bold text-gray-400">Semester {{ $year->semester }} &bull; {{ $year->start_date->format('M Y') }} - {{ $year->end_date->format('M Y') }}</p>
+                        <p class="text-[11px] font-bold text-gray-400">{{ $year->start_date?->format('M Y') }} - {{ $year->end_date?->format('M Y') }} &bull; {{ $year->periods->count() }} semester</p>
+
+                        <!-- Semester badges -->
+                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                            @foreach($year->periods as $period)
+                                <div class="flex items-center gap-1">
+                                    @if($period->is_current)
+                                        <a href="{{ route('academic-years.promotion.index', $period) }}" title="Promosi {{ $period->name }}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-50 border border-purple-200 ring-1 ring-purple-100 text-purple-700 text-[10px] font-black uppercase tracking-wider hover:bg-purple-100 hover:ring-purple-300 transition-all">
+                                            {{ $period->semester }}
+                                            <span class="font-bold normal-case tracking-normal text-purple-500">{{ $period->start_date?->format('M Y') }} - {{ $period->end_date?->format('M Y') }}</span>
+                                            <span class="px-1.5 py-0.5 rounded-md bg-purple-600 text-white text-[8px] font-black tracking-wider">Aktif</span>
+                                        </a>
+                                    @else
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-gray-50 border border-gray-200 text-gray-600 text-[10px] font-black uppercase tracking-wider">
+                                            {{ $period->semester }}
+                                            <span class="font-bold normal-case tracking-normal text-gray-400">{{ $period->start_date?->format('M Y') }} - {{ $period->end_date?->format('M Y') }}</span>
+                                        </span>
+                                    @endif
+
+                                    <a href="{{ route('academic-years.clone', $period) }}" title="Salin struktur ke {{ $period->name }}" class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-blue-100 hover:text-blue-600 transition-colors shrink-0">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2h-2m-6 0h12m0 0l-3-3m3 3l-3 3"></path></svg>
+                                    </a>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                     
                     <!-- Actions (Edit & Delete) -->
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center gap-1 shrink-0">
                         <a href="{{ route('academic-years.edit', $year) }}" class="w-8 h-8 rounded-xl flex items-center justify-center text-gray-400 hover:bg-purple-100 hover:text-purple-600 transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                         </a>

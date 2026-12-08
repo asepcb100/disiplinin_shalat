@@ -60,6 +60,9 @@
                 case 'academic-years':
                     $pageTitle = 'Tahun Ajaran';
                     break;
+                case 'holidays':
+                    $pageTitle = 'Hari Libur';
+                    break;
                 case 'time-slots':
                     $pageTitle = 'Jam Pelajaran';
                     break;
@@ -98,7 +101,7 @@
             }
         }
     @endphp
-    <title>{{ $pageTitle ? $pageTitle . ' — ' : '' }}{{ config('app.name', 'Disiplin.in') }}</title>
+    <title>@if($pageTitle){{ $pageTitle }} &mdash; @endif{{ config('app.name', 'Disiplin.in') }}</title>
 
     <!-- Fonts -->
     <link href="https://fonts.bunny.net/css?family=nunito:400,500,600,700,800,900&display=swap" rel="stylesheet" />
@@ -109,6 +112,7 @@
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 
     <style>
+        [x-cloak] { display: none !important; }
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
         }
@@ -216,14 +220,14 @@
             background: transparent;
         }
         .sidebar-scrollbar::-webkit-scrollbar-thumb {
-            background-image: linear-gradient(to bottom, #10b981, #0d9488);
+            background-image: linear-gradient(to bottom, #60a5fa, #2563eb);
             background-clip: padding-box;
             border-top: 25px solid transparent;
             border-bottom: 25px solid transparent;
             border-radius: 100px;
         }
         .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
-            background-image: linear-gradient(to bottom, #059669, #0f766e);
+            background-image: linear-gradient(to bottom, #3b82f6, #1d4ed8);
         }
     </style>
 
@@ -232,27 +236,135 @@
 
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    @if (session('status') === 'profile-updated')
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Profil berhasil disimpan', showConfirmButton: false, timer: 2200, timerProgressBar: true });
+            });
+        </script>
+    @endif
     <!-- Select2 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <!-- Custom Styles Stack -->
     @stack('styles')
 </head>
 
-<body class="font-sans antialiased text-gray-900 bg-[#ebf2f6] h-[100dvh] overflow-hidden">
+<body class="font-sans antialiased text-gray-900 bg-[#ebf2f6] h-[100dvh] overflow-hidden" x-data="{ logoutModal: false }" @confirm-logout.window="logoutModal = true">
 
-    <div x-data="{ sidebarOpen: true, tooltipShow: false, tooltipText: '', tooltipTop: 0 }" class="flex h-full w-full justify-center md:justify-start bg-[#ebf2f6]">
+    <div x-data="{
+        sidebarOpen: true,
+        tooltipShow: false,
+        tooltipText: '',
+        tooltipTop: 0,
+        floatingMenu: {
+            show: false,
+            title: '',
+            top: 0,
+            items: [],
+            timer: null
+        },
+        init() {
+            this.$watch('sidebarOpen', value => {
+                this.hideFloating(0);
+            });
+        },
+        showFloating(title, items, el) {
+            if (this.sidebarOpen) {
+                this.hideFloating(0);
+                return;
+            }
+            if (this.floatingMenu.timer) {
+                clearTimeout(this.floatingMenu.timer);
+                this.floatingMenu.timer = null;
+            }
+            this.floatingMenu.title = title;
+            this.floatingMenu.items = items || [];
+            this.tooltipText = title;
+            this.tooltipShow = true;
+
+            const rect = el.getBoundingClientRect();
+            if (items && items.length > 0) {
+                const estimatedHeight = 44 + (items.length * 36);
+                let targetTop = rect.top;
+                if (targetTop + estimatedHeight > window.innerHeight - 16) {
+                    targetTop = Math.max(16, window.innerHeight - estimatedHeight - 16);
+                }
+                this.floatingMenu.top = Math.max(16, targetTop);
+            } else {
+                this.floatingMenu.top = rect.top + (rect.height / 2);
+            }
+            this.tooltipTop = this.floatingMenu.top;
+            this.floatingMenu.show = true;
+        },
+        hideFloating(delay = 80) {
+            if (this.floatingMenu.timer) clearTimeout(this.floatingMenu.timer);
+            if (delay === 0) {
+                this.floatingMenu.show = false;
+                this.tooltipShow = false;
+                this.floatingMenu.items = [];
+                return;
+            }
+            this.floatingMenu.timer = setTimeout(() => {
+                this.floatingMenu.show = false;
+                this.tooltipShow = false;
+                this.floatingMenu.items = [];
+            }, delay);
+        },
+        keepFloating() {
+            if (this.floatingMenu.timer) {
+                clearTimeout(this.floatingMenu.timer);
+                this.floatingMenu.timer = null;
+            }
+        }
+    }" class="flex h-full w-full justify-center md:justify-start bg-[#ebf2f6]">
 
         @include('layouts.sidebar')
 
-        <!-- Global Tooltip for Sidebar -->
-        <div x-show="!sidebarOpen && tooltipShow" x-transition:enter="transition ease-out duration-200"
-            x-transition:enter-start="opacity-0 translate-x-[-10px]"
-            x-transition:enter-end="opacity-100 translate-x-0" x-transition:leave="transition ease-in duration-150"
+        <!-- Unified Floating Sidebar Menu / Tooltip -->
+        <div x-show="!sidebarOpen && floatingMenu.show"
+            x-transition:enter="transition ease-out duration-150"
+            x-transition:enter-start="opacity-0 translate-x-[-6px]"
+            x-transition:enter-end="opacity-100 translate-x-0"
+            x-transition:leave="transition ease-in duration-100"
             x-transition:leave-start="opacity-100 translate-x-0"
-            x-transition:leave-end="opacity-0 translate-x-[-10px]" :style="'top: ' + tooltipTop + 'px'"
-            :class="{ '!hidden': sidebarOpen }"
-            class="fixed left-[84px] mt-2 px-2.5 py-1.5 bg-slate-800 text-white text-[10px] font-bold rounded-lg shadow-lg z-[100] whitespace-nowrap pointer-events-none"
-            x-text="tooltipText" style="display: none;">
+            x-transition:leave-end="opacity-0 translate-x-[-6px]"
+            @mouseenter="keepFloating()"
+            @mouseleave="hideFloating(120)"
+            :style="'top: ' + floatingMenu.top + 'px'"
+            :class="floatingMenu.items.length > 0 ? 'left-[76px] z-[100]' : 'left-[84px] -translate-y-1/2 z-[100] pointer-events-none'"
+            class="fixed"
+            style="display: none;">
+
+            <!-- Tooltip mode: Single text badge without submenus -->
+            <template x-if="floatingMenu.items.length === 0">
+                <div class="flex items-center drop-shadow-xl">
+                    <div class="w-2 h-2 bg-slate-900 rotate-45 -mr-1 shadow-sm shrink-0"></div>
+                    <div class="px-3 py-1.5 bg-slate-900 text-white text-xs font-bold rounded-xl shadow-xl border border-slate-700/60 whitespace-nowrap">
+                        <span x-text="floatingMenu.title"></span>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Flyout mode: Card with title header + clickable sub-items -->
+            <template x-if="floatingMenu.items.length > 0">
+                <div class="min-w-[210px] max-w-[280px] bg-white rounded-2xl shadow-2xl shadow-blue-950/20 border border-gray-100 overflow-hidden">
+                    <div class="px-4 py-2.5 bg-gradient-to-r from-blue-50 to-sky-50/40 border-b border-gray-100 flex items-center justify-between">
+                        <span class="font-extrabold text-xs text-gray-800 tracking-wide" x-text="floatingMenu.title"></span>
+                        <span class="w-2 h-2 rounded-full bg-blue-500 shadow-sm"></span>
+                    </div>
+                    <div class="p-1.5 space-y-0.5 max-h-[calc(100vh-160px)] overflow-y-auto sidebar-scrollbar">
+                        <template x-for="item in floatingMenu.items" :key="item.url">
+                            <a :href="item.url"
+                                class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all group"
+                                :class="item.active ? 'text-blue-700 bg-blue-50 font-bold' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'">
+                                <span class="w-1.5 h-1.5 rounded-full transition-transform group-hover:scale-125 shrink-0"
+                                    :class="item.active ? 'bg-blue-500 ring-2 ring-blue-200' : 'bg-gray-300 group-hover:bg-gray-400'"></span>
+                                <span x-text="item.label" class="truncate"></span>
+                            </a>
+                        </template>
+                    </div>
+                </div>
+            </template>
         </div>
 
         <!-- Content Container -->
@@ -265,6 +377,25 @@
                     {{ $slot }}
                 </div>
             </main>
+
+            <!-- Logout Confirmation Modal -->
+            <div x-show="logoutModal" x-cloak class="fixed inset-0 z-[120] flex items-end sm:items-center justify-center">
+                <div x-show="logoutModal" x-transition.opacity class="absolute inset-0 bg-gray-900/40 backdrop-blur-sm" @click="logoutModal = false"></div>
+                <div x-show="logoutModal" x-transition class="relative z-10 w-full max-w-md bg-white rounded-t-[2rem] sm:rounded-3xl p-6 sm:p-7 shadow-2xl">
+                    <div class="w-14 h-14 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center mb-4">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    </div>
+                    <h3 class="text-xl font-black text-gray-900">Keluar Akun?</h3>
+                    <p class="text-sm font-medium text-gray-500 mt-1 mb-6">Anda harus login kembali untuk mengakses sistem.</p>
+                    <div class="flex gap-3">
+                        <button type="button" @click="logoutModal = false" class="flex-1 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold transition-colors">Batal</button>
+                        <form method="POST" action="{{ route('logout') }}" class="flex-1 m-0">
+                            @csrf
+                            <button type="submit" class="w-full py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-bold transition-colors">Ya, Keluar</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
 
             <!-- Bottom Navigation Bar (Mobile Only) -->
             @auth
@@ -482,3 +613,4 @@
 </body>
 
 </html>
+

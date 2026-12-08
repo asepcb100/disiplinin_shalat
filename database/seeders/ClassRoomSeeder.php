@@ -2,21 +2,21 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
+use App\Models\AcademicPeriod;
 use App\Models\ClassRoom;
-use App\Models\AcademicYear;
 use App\Models\Teacher;
+use Illuminate\Database\Seeder;
 
 class ClassRoomSeeder extends Seeder
 {
     public function run(): void
     {
-        $academicYear = AcademicYear::where('is_active', true)->first();
+        $period = AcademicPeriod::current();
         $teachers = Teacher::all();
 
-        if ($academicYear && $teachers->count() > 0) {
+        if ($period && $teachers->count() > 0) {
             ClassRoom::factory(3)->create([
-                'academic_year_id' => $academicYear->id,
+                'academic_period_id' => $period->id,
                 'homeroom_teacher_id' => $teachers->random()->id,
             ]);
         }

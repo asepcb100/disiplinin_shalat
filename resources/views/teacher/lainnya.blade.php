@@ -12,9 +12,9 @@
                 $isWakasis = $user->hasRole('Wakasis');
                 $isWalikelas = false;
                 if ($teacher) {
-                    $activeAcademic = \App\Models\AcademicYear::where('is_active', true)->first();
+                    $activeAcademic = \App\Models\AcademicPeriod::current();
                     $isWalikelas = \App\Models\ClassRoom::where('homeroom_teacher_id', $teacher->id)
-                        ->when($activeAcademic, fn($q) => $q->where('academic_year_id', $activeAcademic->id))
+                        ->when($activeAcademic, fn($q) => $q->where('academic_period_id', $activeAcademic->id))
                         ->exists();
                 }
             @endphp

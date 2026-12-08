@@ -4,13 +4,14 @@ namespace Database\Factories;
 
 use App\Models\Room;
 use App\Models\Schedule;
+use App\Models\ScheduleEntry;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\TimeSlot;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\ScheduleEntry>
+ * @extends Factory<ScheduleEntry>
  */
 class ScheduleEntryFactory extends Factory
 {

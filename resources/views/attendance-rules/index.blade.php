@@ -37,7 +37,7 @@
                 <div x-show="activeTab === '{{ $shiftName }}'" style="display: none;" x-transition.opacity>
                     {{-- Header kolom --}}
                     <div class="bg-[#136F7A] text-white rounded-t-2xl px-5 py-3 grid gap-2" style="grid-template-columns: 80px 1fr 1fr 70px 1fr 1fr;">
-                        <div class="text-xs font-bold uppercase tracking-wider">Hari</div>
+                        <div class="text-xs font-bold uppercase tracking-wider">Hari &amp; Efektif</div>
                         <div class="text-xs font-bold uppercase tracking-wider">Mulai Masuk</div>
                         <div class="text-xs font-bold uppercase tracking-wider text-red-200">Batas Telat</div>
                         <div class="text-xs font-bold uppercase tracking-wider text-orange-200">Toleransi</div>
@@ -49,10 +49,19 @@
                     <div class="bg-white rounded-b-2xl shadow-sm border border-t-0 border-gray-100 divide-y divide-gray-50">
                         @foreach($days as $day)
                             @php $rule = $rulesByShift[$shiftName][$day]; @endphp
-                            <div class="px-5 py-3 grid gap-2 items-center hover:bg-gray-50/50 transition-colors" style="grid-template-columns: 80px 1fr 1fr 70px 1fr 1fr;">
+                            <div x-data="{ active: {{ $rule->is_active ? 'true' : 'false' }} }" :class="active ? '' : '[&_input:not(.toggle)]:pointer-events-none [&_input:not(.toggle)]:opacity-40'" class="px-5 py-3 grid gap-2 items-center hover:bg-gray-50/50 transition-colors" style="grid-template-columns: 80px 1fr 1fr 70px 1fr 1fr;">
 
-                                {{-- Nama Hari --}}
-                                <div class="font-black text-gray-800 text-sm">{{ $day }}</div>
+                                {{-- Nama Hari + Toggle Hari Efektif --}}
+                                <div>
+                                    <div class="font-black text-gray-800 text-sm">{{ $day }}</div>
+                                    <div class="flex items-center gap-1.5 mt-1.5 select-none">
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" name="rules[{{ $shiftName }}][{{ $day }}][is_active]" value="1" x-model="active" class="sr-only toggle peer">
+                                            <div class="w-9 h-5 bg-gray-300 peer-checked:bg-[#136F7A] rounded-full transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border after:border-gray-300 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+                                        </label>
+                                        <span x-text="active ? 'Aktif' : 'Nonaktif'" :class="active ? 'text-emerald-600' : 'text-red-500'" class="text-[9px] font-black uppercase tracking-wider"></span>
+                                    </div>
+                                </div>
 
                                 {{-- Mulai Masuk --}}
                                 <div>
@@ -119,6 +128,10 @@
                     </div>
 
                     <div class="space-y-4">
+                        <div class="border-l-2 border-emerald-400 pl-3 bg-emerald-900/20 rounded-r-lg py-2 pr-2">
+                            <div class="text-xs font-bold text-emerald-300 mb-0.5">Hari Efektif (Toggle)</div>
+                            <p class="text-xs text-slate-400 leading-relaxed">Aktifkan hari sebagai hari belajar. Hari <b class="text-red-400">Nonaktif</b> (mis. Sabtu &amp; Minggu) tidak menerima absensi tap &amp; dianggap <b class="text-white">libur</b>.</p>
+                        </div>
                         <div class="border-l-2 border-teal-400 pl-3">
                             <div class="text-xs font-bold text-teal-300 mb-0.5">Mulai Masuk</div>
                             <p class="text-xs text-slate-400 leading-relaxed">Jam paling awal sistem mulai menerima tap kartu siswa untuk absen masuk.</p>

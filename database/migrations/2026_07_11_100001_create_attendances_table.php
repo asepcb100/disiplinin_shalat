@@ -33,7 +33,6 @@ return new class extends Migration
             $table->decimal('check_in_longitude', 10, 7)->nullable();
             $table->decimal('check_out_latitude', 10, 7)->nullable();
             $table->decimal('check_out_longitude', 10, 7)->nullable();
-            $table->foreignUuid('location_id')->nullable()->constrained('attendance_locations')->cascadeOnDelete();
         });
     }
 

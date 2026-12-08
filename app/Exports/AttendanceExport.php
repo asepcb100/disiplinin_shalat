@@ -2,74 +2,30 @@
 
 namespace App\Exports;
 
-use App\Models\Attendance;
-use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Concerns\FromCollection;
-use Illuminate\Support\Collection;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithMapping;
-use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use Carbon\Carbon;
 
-class AttendanceExport implements FromCollection, WithHeadings, WithMapping, WithStyles, ShouldAutoSize
+class AttendanceExport extends AttendanceMonthlyExport
 {
     public function __construct(
-        public ?string $startDate = null,
-        public ?string $endDate = null,
+        $monthOrStartDate = null,
+        $yearOrEndDate = null,
         public ?string $classId = null,
-    ) {}
+    ) {
+        $month = now()->month;
+        $year = now()->year;
 
-    public function collection(): Collection
-    {
-        $query = Attendance::with(['student.classRoom', 'timeSlot'])
-            ->where('academic_year_id', $this->getActiveYearId());
-
-        if ($this->startDate && $this->endDate) {
-            $query->whereBetween('date', [$this->startDate, $this->endDate]);
+        if (is_numeric($monthOrStartDate) && (int) $monthOrStartDate >= 1 && (int) $monthOrStartDate <= 12) {
+            $month = (int) $monthOrStartDate;
+            $year = is_numeric($yearOrEndDate) ? (int) $yearOrEndDate : now()->year;
+        } elseif (is_string($monthOrStartDate) && ! empty($monthOrStartDate)) {
+            try {
+                $carbon = Carbon::parse($monthOrStartDate);
+                $month = $carbon->month;
+                $year = $carbon->year;
+            } catch (\Throwable) {
+            }
         }
 
-        if ($this->classId) {
-            $query->where('class_id', $this->classId);
-        }
-
-        return $query->orderBy('date')->orderBy('student_id')->get();
-    }
-
-    public function headings(): array
-    {
-        return ['Tanggal', 'NISN', 'Nama Siswa', 'Kelas', 'Status', 'Waktu Masuk', 'Catatan'];
-    }
-
-    public function map($attendance): array
-    {
-        return [
-            $attendance->date?->format('d/m/Y'),
-            $attendance->student->nisn ?? '-',
-            $attendance->student->full_name ?? '-',
-            $attendance->student->classRoom->name ?? '-',
-            match ($attendance->status) {
-                'hadir' => 'Hadir',
-                'sakit' => 'Sakit',
-                'izin' => 'Izin',
-                'alpa' => 'Alpa',
-                'terlambat' => 'Terlambat',
-                default => $attendance->status,
-            },
-            $attendance->check_in_time ?? '-',
-            $attendance->notes ?? '-',
-        ];
-    }
-
-    public function styles(Worksheet $sheet): array
-    {
-        return [
-            1 => ['font' => ['bold' => true, 'size' => 11]],
-        ];
-    }
-
-    private function getActiveYearId(): ?string
-    {
-        return \App\Models\AcademicYear::where('is_active', true)->value('id');
+        parent::__construct($month, $year, $this->classId);
     }
 }

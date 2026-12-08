@@ -3,15 +3,15 @@
 namespace App\Exports;
 
 use App\Models\Sanction;
-use Maatwebsite\Excel\Concerns\FromCollection;
 use Illuminate\Support\Collection;
+use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class SanctionExport implements FromCollection, WithHeadings, WithMapping, WithStyles, ShouldAutoSize
+class SanctionExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMapping, WithStyles
 {
     public function __construct(
         public ?string $startDate = null,
@@ -24,7 +24,7 @@ class SanctionExport implements FromCollection, WithHeadings, WithMapping, WithS
     {
         $query = Sanction::with(['student.classRoom', 'violation.category', 'handler'])
             ->whereHas('student', function ($q) {
-                $q->when($this->classId, fn($sq) => $sq->where('class_id', $this->classId));
+                $q->when($this->classId, fn ($sq) => $sq->where('class_id', $this->classId));
             });
 
         if ($this->startDate && $this->endDate) {

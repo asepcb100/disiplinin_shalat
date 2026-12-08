@@ -2,17 +2,18 @@
 
 namespace App\Models;
 
+use Database\Factories\ScheduleFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 
 class Schedule extends Model
 {
-    /** @use HasFactory<\Database\Factories\ScheduleFactory> */
+    /** @use HasFactory<ScheduleFactory> */
     use HasFactory, HasUuids;
 
     protected $fillable = [
-        'academic_year_id',
+        'academic_period_id',
         'class_id',
         'status',
         'published_at',
@@ -26,9 +27,9 @@ class Schedule extends Model
         ];
     }
 
-    public function academicYear()
+    public function academicPeriod()
     {
-        return $this->belongsTo(AcademicYear::class);
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
     }
 
     public function classRoom()

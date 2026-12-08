@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Database\Factories\StudentFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 
 class Student extends Model
 {
-    /** @use HasFactory<\Database\Factories\StudentFactory> */
+    /** @use HasFactory<StudentFactory> */
     use HasFactory, HasUuids;
 
     protected $fillable = [
@@ -55,9 +56,9 @@ class Student extends Model
     public function extracurriculars()
     {
         return $this->belongsToMany(Extracurricular::class, 'student_extracurriculars')
-                    ->withPivot('id', 'academic_year_id', 'joined_date', 'status', 'notes')
-                    ->withTimestamps()
-                    ->using(StudentExtracurricular::class);
+            ->withPivot('id', 'academic_period_id', 'joined_date', 'status', 'notes')
+            ->withTimestamps()
+            ->using(StudentExtracurricular::class);
     }
 
     public function homeVisits()
@@ -65,11 +66,16 @@ class Student extends Model
         return $this->hasMany(HomeVisit::class);
     }
 
+    public function scholarships()
+    {
+        return $this->hasMany(StudentScholarship::class);
+    }
+
     public function parents()
     {
         return $this->belongsToMany(User::class, 'parent_students', 'student_id', 'parent_user_id')
-                    ->withPivot('relationship')
-                    ->withTimestamps();
+            ->withPivot('relationship')
+            ->withTimestamps();
     }
 
     public function cards()
@@ -80,5 +86,43 @@ class Student extends Model
     public function activeCard()
     {
         return $this->hasOne(StudentCard::class)->where('status', 'aktif')->latestOfMany();
+    }
+
+    public function enrollments()
+    {
+        return $this->hasMany(StudentEnrollment::class);
+    }
+
+    public function currentEnrollment()
+    {
+        return $this->hasOne(StudentEnrollment::class)
+            ->where('status', 'active')
+            ->whereHas('academicYear', fn ($q) => $q->where('is_active', true));
+    }
+
+    public function counselings()
+    {
+        return $this->hasMany(Counseling::class);
+    }
+
+    public function points()
+    {
+        return $this->hasMany(StudentPoint::class);
+    }
+
+    public function rewards()
+    {
+        return $this->hasMany(StudentReward::class);
+    }
+
+    public function grades()
+    {
+        return $this->hasMany(StudentGrade::class);
+    }
+
+    public function currentPoint()
+    {
+        return $this->hasOne(StudentPoint::class)
+            ->whereHas('academicYear', fn ($q) => $q->where('is_active', true));
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Role;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 class RoleController extends Controller
@@ -12,9 +13,19 @@ class RoleController extends Controller
      */
     public function index()
     {
-        $roles = Role::orderBy('name')->get();
+        $roles = Role::select('roles.*')
+            ->selectRaw('(
+                SELECT COUNT(DISTINCT u.id) FROM users u
+                LEFT JOIN role_user ru ON u.id = ru.user_id
+                WHERE u.role_id = roles.id OR ru.role_id = roles.id
+            ) as users_count')
+            ->orderBy('name')
+            ->get();
 
-        return view('roles.index', compact('roles'));
+        $totalRoles = $roles->count();
+        $totalUsers = User::count();
+
+        return view('roles.index', compact('roles', 'totalRoles', 'totalUsers'));
     }
 
     /**
@@ -62,7 +73,7 @@ class RoleController extends Controller
     public function update(Request $request, Role $role)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:50|unique:roles,name,' . $role->id,
+            'name' => 'required|string|max:50|unique:roles,name,'.$role->id,
             'display_name' => 'nullable|string|max:100',
         ]);
 
@@ -76,6 +87,18 @@ class RoleController extends Controller
      */
     public function destroy(Role $role)
     {
+        if (in_array(strtolower($role->name), ['admin', 'superadmin'])) {
+            return redirect()->route('roles.index')->with('error', 'Role administrator sistem tidak dapat dihapus.');
+        }
+
+        $userCount = User::where('role_id', $role->id)
+            ->orWhereHas('roles', fn ($q) => $q->where('roles.id', $role->id))
+            ->count();
+
+        if ($userCount > 0) {
+            return redirect()->route('roles.index')->with('error', "Role '{$role->display_name}' tidak dapat dihapus karena masih digunakan oleh {$userCount} pengguna.");
+        }
+
         $role->delete();
 
         return redirect()->route('roles.index')->with('success', 'Role berhasil dihapus.');

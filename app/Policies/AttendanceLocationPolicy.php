@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\AppModelsAttendanceLocation;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class AttendanceLocation
 {

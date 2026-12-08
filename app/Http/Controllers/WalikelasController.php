@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AcademicYear;
 use App\Models\ClassRoom;
+use App\Models\Sanction;
 use App\Models\Schedule;
-use App\Models\Student;
+use App\Models\Teacher;
 use App\Models\TeacherSubject;
 use App\Models\Violation;
-use App\Models\Sanction;
-use Illuminate\Support\Facades\DB;
 
 class WalikelasController extends Controller
 {
@@ -17,7 +15,7 @@ class WalikelasController extends Controller
     {
         $user = auth()->user();
         $teacher = $user->teacher;
-        $activeAcademic = AcademicYear::where('is_active', true)->first();
+        $activePeriod = Teacher::workloadPeriod();
 
         $classRoom = null;
         $students = collect();
@@ -27,14 +25,14 @@ class WalikelasController extends Controller
         if ($teacher) {
             $classRoom = ClassRoom::with('students.classRoom')
                 ->where('homeroom_teacher_id', $teacher->id)
-                ->when($activeAcademic, fn($q) => $q->where('academic_year_id', $activeAcademic->id))
+                ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
                 ->first();
 
             if ($classRoom) {
                 $students = $classRoom->students()->orderBy('full_name')->get();
 
                 $schedule = Schedule::where('class_id', $classRoom->id)
-                    ->where('academic_year_id', $activeAcademic->id)
+                    ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
                     ->first();
 
                 if ($schedule) {
@@ -54,6 +52,7 @@ class WalikelasController extends Controller
                     ->map(function ($loads, $teacherId) {
                         $teacher = $loads->first()->teacher;
                         $subjects = $loads->pluck('subject->name')->filter()->values();
+
                         return [
                             'teacher' => $teacher,
                             'subjects' => $subjects,
@@ -65,14 +64,18 @@ class WalikelasController extends Controller
 
         $daysLabel = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu'];
 
-        return view('walikelas.my-class', compact('classRoom', 'students', 'scheduleEntries', 'teachers', 'activeAcademic', 'daysLabel'));
+        return view('walikelas.my-class', compact('classRoom', 'students', 'scheduleEntries', 'teachers', 'activePeriod', 'daysLabel') + [
+            // Blade still reads $activeAcademic for the year label; the owning
+            // agent switches the view over to the period.
+            'activeAcademic' => $activePeriod?->academicYear,
+        ]);
     }
 
     public function myClassViolations()
     {
         $user = auth()->user();
         $teacher = $user->teacher;
-        $activeAcademic = AcademicYear::where('is_active', true)->first();
+        $activePeriod = Teacher::workloadPeriod();
 
         $classRoom = null;
         $students = collect();
@@ -80,7 +83,7 @@ class WalikelasController extends Controller
 
         if ($teacher) {
             $classRoom = ClassRoom::where('homeroom_teacher_id', $teacher->id)
-                ->when($activeAcademic, fn($q) => $q->where('academic_year_id', $activeAcademic->id))
+                ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
                 ->first();
 
             if ($classRoom) {
@@ -96,6 +99,7 @@ class WalikelasController extends Controller
 
                 $studentViolations = $students->map(function ($student) use ($violations) {
                     $vList = $violations->get($student->id, collect());
+
                     return [
                         'student' => $student,
                         'total_points' => $vList->sum('point_deducted'),
@@ -113,7 +117,7 @@ class WalikelasController extends Controller
     {
         $user = auth()->user();
         $teacher = $user->teacher;
-        $activeAcademic = AcademicYear::where('is_active', true)->first();
+        $activePeriod = Teacher::workloadPeriod();
 
         $classRoom = null;
         $students = collect();
@@ -121,7 +125,7 @@ class WalikelasController extends Controller
 
         if ($teacher) {
             $classRoom = ClassRoom::where('homeroom_teacher_id', $teacher->id)
-                ->when($activeAcademic, fn($q) => $q->where('academic_year_id', $activeAcademic->id))
+                ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
                 ->first();
 
             if ($classRoom) {
@@ -137,6 +141,7 @@ class WalikelasController extends Controller
 
                 $studentSanctions = $students->map(function ($student) use ($sanctions) {
                     $sList = $sanctions->get($student->id, collect());
+
                     return [
                         'student' => $student,
                         'count' => $sList->count(),

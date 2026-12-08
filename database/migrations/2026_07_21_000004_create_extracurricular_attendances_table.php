@@ -12,7 +12,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('session_id')->constrained('extracurricular_sessions')->cascadeOnDelete();
             $table->foreignUuid('student_id')->constrained('students')->cascadeOnDelete();
-            $table->enum('status', ['hadir','izin','sakit','alpa'])->default('hadir');
+            $table->enum('status', ['hadir', 'izin', 'sakit', 'alpa'])->default('hadir');
             $table->foreignUuid('recorded_by')->comment('FK ke users.id')->constrained('users')->cascadeOnDelete();
             $table->text('notes')->nullable();
             $table->timestamps();

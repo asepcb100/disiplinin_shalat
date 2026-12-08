@@ -14,7 +14,7 @@ class DatabaseSeeder extends Seeder
 
         // 2. Fundamental Data
         $this->call([
-            \Database\Seeders\RolesTableSeeder::class,
+            RolesTableSeeder::class,
             UserSeeder::class,
             AcademicYearSeeder::class,
             TeacherSeeder::class,
@@ -22,21 +22,29 @@ class DatabaseSeeder extends Seeder
             StudentSeeder::class,
             SubjectSeeder::class,
             TimeSlotSeeder::class,
+            HolidaySeeder::class,
         ]);
 
-        // 3. Modul Kesiswaan - Master
+        // 3. Modul Kesiswaan & Akademik - Master
         $this->call([
             ViolationCategorySeeder::class,
+            ExamTypeSeeder::class,
         ]);
 
-        // 4. Modul Kesiswaan - Transaksional
+        // 4. Modul Kesiswaan & Akademik - Transaksional
         $this->call([
             ViolationSeeder::class,
             AttendanceSeeder::class,
             DutySeeder::class,
-            KesiswaanSeeder::class,
             SanctionSeeder::class,
             ExtracurricularSeeder::class,
+            ExamSeeder::class,
         ]);
+
+        // 5. Modul E-Vote OSIS
+        $this->call(ElectionSeeder::class);
+
+        // 6. Dokumentasi Fitur & Panduan
+        $this->call(DocumentationSeeder::class);
     }
 }

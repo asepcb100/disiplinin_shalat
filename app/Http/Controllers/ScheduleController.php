@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AcademicPeriod;
+use App\Models\ClassRoom;
 use App\Models\Schedule;
 use App\Models\ScheduleEntry;
-use App\Models\AcademicYear;
-use App\Models\ClassRoom;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\TimeSlot;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class ScheduleController extends Controller
@@ -19,11 +23,12 @@ class ScheduleController extends Controller
      */
     public function index(Request $request)
     {
-        $activeYear = AcademicYear::where('is_active', true)->first();
+        $activePeriod = AcademicPeriod::current();
 
-        if (! $activeYear) {
+        if (! $activePeriod) {
             return view('schedules.index', [
                 'schedules' => collect(),
+                'activePeriod' => null,
                 'activeYear' => null,
                 'timeSlots' => collect(),
                 'days' => [],
@@ -37,10 +42,10 @@ class ScheduleController extends Controller
         }
 
         // Auto-create Schedule records for all classes that don't have one yet
-        $allClasses = ClassRoom::where('academic_year_id', $activeYear->id)->get();
+        $allClasses = ClassRoom::where('academic_period_id', $activePeriod->id)->get();
         foreach ($allClasses as $cr) {
             Schedule::firstOrCreate([
-                'academic_year_id' => $activeYear->id,
+                'academic_period_id' => $activePeriod->id,
                 'class_id' => $cr->id,
             ], [
                 'status' => 'draft',
@@ -48,34 +53,31 @@ class ScheduleController extends Controller
         }
 
         $schedules = Schedule::with(['classRoom'])
-            ->where('academic_year_id', $activeYear->id)
+            ->where('academic_period_id', $activePeriod->id)
             ->get()
             ->sortBy('classRoom.name');
 
         $timeSlots = TimeSlot::orderBy('sequence')->orderBy('start_time')->get();
-        $days = ['Monday' => 'Senin', 'Tuesday' => 'Selasa', 'Wednesday' => 'Rabu', 'Thursday' => 'Kamis', 'Friday' => 'Jumat', 'Saturday' => 'Sabtu'];
+        $days = Teacher::SCHEDULE_DAYS;
         $subjects = Subject::where('is_active', true)->orderBy('name')->get();
-        $teachers = Teacher::with('user', 'teachingLoads')->get()->sortBy('user.name');
+        $teachers = Teacher::with('user')->get()->sortBy('user.name');
 
         // Pre-process for JavaScript (avoid complex expressions in Blade)
         $schedulesJson = $schedules->map(function ($s) {
             return ['id' => $s->id, 'class_name' => $s->classRoom->name ?? 'Unknown', 'status' => $s->status, 'class_id' => $s->class_id];
         })->values();
 
-        $teachersJson = $teachers->map(function ($t) {
+        $teachersJson = $teachers->map(function (Teacher $t) use ($activePeriod) {
+            $totalHours = $t->weeklyTeachingHours($activePeriod);
+            $scheduledHours = $t->scheduledWeeklyHours($activePeriod);
+
             return [
                 'id' => $t->id,
                 'name' => $t->user->name,
-                'subject_ids' => $t->teachingLoads->pluck('subject_id')->unique()->values(),
-                'class_ids' => $t->teachingLoads->pluck('class_room_id')->unique()->values(),
-                'loads' => $t->teachingLoads->map(function ($load) {
-                    return [
-                        'class_room_id' => $load->class_room_id,
-                        'subject_id' => $load->subject_id,
-                        'hours' => $load->hours
-                    ];
-                })->values(),
-                'total_hours' => $t->teachingLoads->sum('hours'),
+                'loads' => $t->teachingLoadBreakdown($activePeriod)->values(),
+                'total_hours' => $totalHours,
+                'scheduled_hours' => $scheduledHours,
+                'remaining_hours' => $totalHours - $scheduledHours,
             ];
         })->values();
 
@@ -83,42 +85,57 @@ class ScheduleController extends Controller
             return [
                 'id' => $s->id,
                 'sequence' => $s->sequence,
-                'start' => \Carbon\Carbon::parse($s->start_time)->format('H:i'),
-                'end' => \Carbon\Carbon::parse($s->end_time)->format('H:i'),
+                'start' => Carbon::parse($s->start_time)->format('H:i'),
+                'end' => Carbon::parse($s->end_time)->format('H:i'),
                 'label' => $s->label,
                 'is_break' => $s->is_break,
             ];
         });
 
-        $yearLabel = $activeYear->year_label . ' (Semester ' . $activeYear->semester . ')';
+        $yearLabel = $activePeriod->academicYear->year_label.' (Semester '.$activePeriod->semester.')';
 
-        // Pre-fetch all entries for the Master Grid
+        $grid = $this->buildMasterGrid($activePeriod);
+
+        return view('schedules.index', compact('schedules', 'activePeriod', 'timeSlots', 'days', 'subjects', 'teachers', 'schedulesJson', 'teachersJson', 'timeSlotsJson', 'yearLabel') + [
+            // Blade still reads $activeYear for the year label; the owning agent
+            // switches the view over to the period.
+            'activeYear' => $activePeriod->academicYear,
+        ] + $grid);
+    }
+
+    /**
+     * Build the master grid payload: entries keyed by day, time slot and schedule,
+     * together with the detected scheduling conflicts.
+     *
+     * @return array{allGridData: array<string, array<string, mixed>>, conflicts: array<int, string>}
+     */
+    private function buildMasterGrid(?AcademicPeriod $activePeriod): array
+    {
+        if (! $activePeriod) {
+            return ['allGridData' => [], 'conflicts' => []];
+        }
+
         $allEntries = ScheduleEntry::with(['subject', 'teacher.user', 'timeSlot', 'schedule.classRoom'])
-            ->whereHas('schedule', function ($q) use ($activeYear) {
-                $q->where('academic_year_id', $activeYear->id);
-            })
+            ->whereHas('schedule', fn ($query) => $query->where('academic_period_id', $activePeriod->id))
             ->get();
 
-        $mergeGroupIds = $allEntries->pluck('merge_group_id')->filter()->unique();
         $mergedPartners = [];
-        if ($mergeGroupIds->isNotEmpty()) {
-            foreach ($allEntries as $partner) {
-                if ($partner->merge_group_id) {
-                    $mergedPartners[$partner->merge_group_id][] = [
-                        'schedule_id' => $partner->schedule_id,
-                        'class_name' => $partner->schedule->classRoom->name ?? '?'
-                    ];
-                }
+        foreach ($allEntries as $partner) {
+            if ($partner->merge_group_id) {
+                $mergedPartners[$partner->merge_group_id][] = [
+                    'schedule_id' => $partner->schedule_id,
+                    'class_name' => $partner->schedule->classRoom->name ?? '?',
+                ];
             }
         }
 
         $allGridData = [];
-        $dayMapReverse = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
+        $conflicts = [];
 
         foreach ($allEntries as $entry) {
-            $dayString = is_numeric($entry->day_of_week) ? ($dayMapReverse[$entry->day_of_week] ?? $entry->day_of_week) : $entry->day_of_week;
-            $key = $dayString . '_' . $entry->time_slot_id . '_' . $entry->schedule_id;
-            
+            $dayString = Teacher::scheduleDayKey($entry->day_of_week) ?? $entry->day_of_week;
+            $key = $dayString.'_'.$entry->time_slot_id.'_'.$entry->schedule_id;
+
             $partners = [];
             if ($entry->merge_group_id && isset($mergedPartners[$entry->merge_group_id])) {
                 foreach ($mergedPartners[$entry->merge_group_id] as $p) {
@@ -127,6 +144,8 @@ class ScheduleController extends Controller
                     }
                 }
             }
+
+            $hasConflict = $this->hasTeacherConflict($entry, $allEntries);
 
             $allGridData[$key] = [
                 'id' => $entry->id,
@@ -139,16 +158,87 @@ class ScheduleController extends Controller
                 'teacher_name' => $entry->teacher?->user?->name ?? '',
                 'merge_group_id' => $entry->merge_group_id,
                 'merged_classes' => $partners,
+                'has_conflict' => $hasConflict,
             ];
+
+            if ($hasConflict) {
+                $conflicts[] = $this->conflictMessage($entry, $allEntries);
+            }
         }
 
-        return view('schedules.index', compact('schedules', 'activeYear', 'timeSlots', 'days', 'subjects', 'teachers', 'schedulesJson', 'teachersJson', 'timeSlotsJson', 'yearLabel', 'allGridData'));
+        return compact('allGridData', 'conflicts');
+    }
+
+    /**
+     * Whether the entry shares a day, time slot and teacher with another class.
+     *
+     * @param  Collection<int, ScheduleEntry>  $allEntries
+     */
+    private function hasTeacherConflict(ScheduleEntry $entry, $allEntries): bool
+    {
+        if (! $entry->teacher_id) {
+            return false;
+        }
+
+        return $allEntries->contains(fn (ScheduleEntry $other) => $this->clashesWith($entry, $other));
+    }
+
+    /**
+     * Two entries clash when they share a day, time slot and teacher while
+     * belonging to different classes. Merge group partners never clash.
+     */
+    private function clashesWith(ScheduleEntry $entry, ScheduleEntry $other): bool
+    {
+        if ($other->id === $entry->id) {
+            return false;
+        }
+
+        if ($other->teacher_id !== $entry->teacher_id) {
+            return false;
+        }
+
+        if ($other->time_slot_id !== $entry->time_slot_id) {
+            return false;
+        }
+
+        if ((int) $other->day_of_week !== (int) $entry->day_of_week) {
+            return false;
+        }
+
+        if ($entry->merge_group_id && $entry->merge_group_id === $other->merge_group_id) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  Collection<int, ScheduleEntry>  $allEntries
+     */
+    private function conflictMessage(ScheduleEntry $entry, $allEntries): string
+    {
+        $clashing = $allEntries->first(fn (ScheduleEntry $other) => $this->clashesWith($entry, $other));
+
+        $dayKey = Teacher::scheduleDayKey($entry->day_of_week);
+        $dayLabel = $dayKey ? (Teacher::SCHEDULE_DAYS[$dayKey] ?? $dayKey) : $entry->day_of_week;
+        $timeRange = $entry->timeSlot
+            ? Carbon::parse($entry->timeSlot->start_time)->format('H:i').'-'.Carbon::parse($entry->timeSlot->end_time)->format('H:i')
+            : '';
+
+        return sprintf(
+            '%s & %s taught by %s at %s %s',
+            $entry->schedule->classRoom->name ?? '?',
+            $clashing?->schedule->classRoom->name ?? '?',
+            $entry->teacher?->user->name ?? '-',
+            $dayLabel,
+            $timeRange
+        );
     }
 
     /**
      * AJAX: Get grid data for a specific schedule (class).
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function gridData(Schedule $schedule)
     {
@@ -175,7 +265,7 @@ class ScheduleController extends Controller
         foreach ($entries as $entry) {
             $dayMapReverse = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
             $dayString = is_numeric($entry->day_of_week) ? ($dayMapReverse[$entry->day_of_week] ?? $entry->day_of_week) : $entry->day_of_week;
-            $key = $dayString . '_' . $entry->time_slot_id;
+            $key = $dayString.'_'.$entry->time_slot_id;
             $partners = $entry->merge_group_id ? ($mergedPartners[$entry->merge_group_id] ?? []) : [];
 
             $data[$key] = [
@@ -198,7 +288,7 @@ class ScheduleController extends Controller
     /**
      * AJAX: Save a single schedule entry (create or update).
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function saveEntry(Request $request)
     {
@@ -263,9 +353,82 @@ class ScheduleController extends Controller
     }
 
     /**
+     * AJAX: Move an existing schedule entry to another day and/or time slot.
+     *
+     * A merged entry moves together with every partner in its merge group.
+     *
+     * @return JsonResponse
+     */
+    public function moveEntry(Request $request)
+    {
+        $validated = $request->validate([
+            'entry_id' => 'required|exists:schedule_entries,id',
+            'day_of_week' => 'required|string',
+            'time_slot_id' => 'required|exists:time_slots,id',
+        ]);
+
+        $timeSlot = TimeSlot::findOrFail($validated['time_slot_id']);
+
+        if ($timeSlot->is_break) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak bisa memindahkan jadwal ke jam istirahat.',
+            ], 422);
+        }
+
+        $dayNumber = Teacher::scheduleDayNumber($validated['day_of_week']);
+
+        if ($dayNumber === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hari tersebut tidak tersedia pada grid jadwal.',
+            ], 422);
+        }
+
+        $entry = ScheduleEntry::with('schedule')->findOrFail($validated['entry_id']);
+
+        $moving = $entry->merge_group_id
+            ? ScheduleEntry::where('merge_group_id', $entry->merge_group_id)->get()
+            : collect([$entry]);
+
+        $occupied = ScheduleEntry::whereIn('schedule_id', $moving->pluck('schedule_id'))
+            ->where('day_of_week', $dayNumber)
+            ->where('time_slot_id', $timeSlot->id)
+            ->when(
+                $entry->merge_group_id,
+                fn ($query) => $query->where(fn ($groupQuery) => $groupQuery
+                    ->whereNull('merge_group_id')
+                    ->orWhere('merge_group_id', '!=', $entry->merge_group_id))
+            )
+            ->exists();
+
+        if ($occupied) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Slot tersebut sudah terisi pada kelas yang sama.',
+            ], 422);
+        }
+
+        foreach ($moving as $movingEntry) {
+            $movingEntry->update([
+                'day_of_week' => $dayNumber,
+                'time_slot_id' => $timeSlot->id,
+            ]);
+        }
+
+        $activePeriod = AcademicPeriod::current();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Jadwal berhasil dipindahkan!',
+            'moved_count' => $moving->count(),
+        ] + $this->buildMasterGrid($activePeriod));
+    }
+
+    /**
      * AJAX: Delete a schedule entry (and all merged partners if applicable).
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function deleteEntry(ScheduleEntry $entry)
     {
@@ -285,7 +448,7 @@ class ScheduleController extends Controller
     /**
      * AJAX: Check if teacher has a conflict at a given day+time slot.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function checkConflict(Request $request)
     {
@@ -312,7 +475,7 @@ class ScheduleController extends Controller
         if ($request->merge_group_id) {
             $query->where(function ($q) use ($request) {
                 $q->whereNull('merge_group_id')
-                  ->orWhere('merge_group_id', '!=', $request->merge_group_id);
+                    ->orWhere('merge_group_id', '!=', $request->merge_group_id);
             });
         }
 
@@ -346,7 +509,7 @@ class ScheduleController extends Controller
         $query = ScheduleEntry::with(['schedule.classRoom', 'teacher.user', 'subject'])
             ->where('day_of_week', $dayValue)
             ->where('time_slot_id', $request->time_slot_id);
-            
+
         if ($request->exclude_entry_id) {
             $query->where('id', '!=', $request->exclude_entry_id);
         }
@@ -357,37 +520,45 @@ class ScheduleController extends Controller
         $occupiedTeachers = [];
 
         foreach ($entries as $entry) {
-            $desc = ($entry->subject->name ?? '') . ' oleh ' . ($entry->teacher->user->name ?? '');
+            $desc = ($entry->subject->name ?? '').' oleh '.($entry->teacher->user->name ?? '');
             $occupiedSchedules[$entry->schedule_id] = $desc;
-            
+
             if ($entry->teacher_id) {
-                $teacherDesc = ($entry->subject->name ?? '') . ' di ' . ($entry->schedule->classRoom->name ?? '');
+                $teacherDesc = ($entry->subject->name ?? '').' di '.($entry->schedule->classRoom->name ?? '');
                 $occupiedTeachers[$entry->teacher_id] = $teacherDesc;
             }
         }
 
         return response()->json([
             'schedules' => $occupiedSchedules,
-            'teachers' => $occupiedTeachers
+            'teachers' => $occupiedTeachers,
         ]);
     }
 
     public function create()
     {
-        $academicYears = AcademicYear::where('is_active', true)->get();
+        $academicPeriods = AcademicPeriod::with('academicYear')
+            ->orderByDesc('start_date')
+            ->get();
         $classRooms = ClassRoom::all();
 
-        return view('schedules.create', compact('academicYears', 'classRooms'));
+        return view('schedules.create', [
+            'academicPeriods' => $academicPeriods,
+            // The create blade still loops $academicYears; the owning agent
+            // switches it over to $academicPeriods.
+            'academicYears' => $academicPeriods,
+            'classRooms' => $classRooms,
+        ]);
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'academic_year_id' => 'required|exists:academic_years,id',
+            'academic_period_id' => 'required|exists:academic_periods,id',
             'class_id' => 'required|exists:classes,id',
         ]);
 
-        $exists = Schedule::where('academic_year_id', $validated['academic_year_id'])
+        $exists = Schedule::where('academic_period_id', $validated['academic_period_id'])
             ->where('class_id', $validated['class_id'])
             ->exists();
 
@@ -396,7 +567,7 @@ class ScheduleController extends Controller
         }
 
         Schedule::create([
-            'academic_year_id' => $validated['academic_year_id'],
+            'academic_period_id' => $validated['academic_period_id'],
             'class_id' => $validated['class_id'],
             'status' => 'draft',
         ]);
@@ -441,74 +612,106 @@ class ScheduleController extends Controller
 
     private function getPreviewData()
     {
-        $activeYear = AcademicYear::where('is_active', true)->first();
-        if (!$activeYear) return null;
+        $activePeriod = AcademicPeriod::current();
+        if (! $activePeriod) {
+            return null;
+        }
 
-        $schedules = Schedule::with(['classRoom'])->where('academic_year_id', $activeYear->id)->get()->sortBy('classRoom.name');
+        $schedules = Schedule::with(['classRoom'])->where('academic_period_id', $activePeriod->id)->get()->sortBy('classRoom.name');
         $timeSlots = TimeSlot::orderBy('sequence')->orderBy('start_time')->get();
-        // Use mapping consistent with DB
-        $days = ['Monday' => 'Senin', 'Tuesday' => 'Selasa', 'Wednesday' => 'Rabu', 'Thursday' => 'Kamis', 'Friday' => 'Jumat', 'Saturday' => 'Sabtu'];
-        $dayMapReverse = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
+        $days = Teacher::SCHEDULE_DAYS;
 
         $allEntries = ScheduleEntry::with(['subject', 'teacher.user'])
             ->whereIn('schedule_id', $schedules->pluck('id'))
             ->get();
-            
+
         $grid = [];
         $teacherGrid = [];
         foreach ($allEntries as $entry) {
-            $dayString = is_numeric($entry->day_of_week) ? ($dayMapReverse[$entry->day_of_week] ?? $entry->day_of_week) : $entry->day_of_week;
+            $dayString = Teacher::scheduleDayKey($entry->day_of_week);
+            if ($dayString === null) {
+                continue;
+            }
             $grid[$dayString][$entry->time_slot_id][$entry->schedule_id] = $entry;
             $teacherGrid[$entry->teacher_id][$dayString][$entry->time_slot_id][] = $entry;
         }
 
-        return compact('activeYear', 'schedules', 'timeSlots', 'days', 'grid', 'teacherGrid');
+        return [
+            'activePeriod' => $activePeriod,
+            // The preview blades still read $activeYear; the owning agent
+            // switches them over to the period.
+            'activeYear' => $activePeriod->academicYear,
+            'schedules' => $schedules,
+            'timeSlots' => $timeSlots,
+            'days' => $days,
+            'grid' => $grid,
+            'teacherGrid' => $teacherGrid,
+        ];
     }
 
     public function previewAll()
     {
         $data = $this->getPreviewData();
-        if (!$data) return redirect()->back()->with('error', 'Tidak ada tahun ajaran aktif');
+        if (! $data) {
+            return redirect()->back()->with('error', 'Tidak ada tahun ajaran aktif');
+        }
+
         return view('schedules.preview-all', $data);
     }
 
-    public function previewClass(\App\Models\ClassRoom $classRoom)
+    public function previewClass(ClassRoom $classRoom)
     {
         $data = $this->getPreviewData();
-        if (!$data) return redirect()->back()->with('error', 'Tidak ada tahun ajaran aktif');
+        if (! $data) {
+            return redirect()->back()->with('error', 'Tidak ada tahun ajaran aktif');
+        }
         $schedule = $data['schedules']->firstWhere('class_id', $classRoom->id);
-        if (!$schedule) return redirect()->back()->with('error', 'Jadwal kelas belum dibuat');
+        if (! $schedule) {
+            return redirect()->back()->with('error', 'Jadwal kelas belum dibuat');
+        }
+
         return view('schedules.preview-class', array_merge($data, ['classRoom' => $classRoom, 'schedule' => $schedule]));
     }
 
-    public function previewTeacher(\App\Models\Teacher $teacher)
+    public function previewTeacher(Teacher $teacher)
     {
         $teacher->load('user');
         $data = $this->getPreviewData();
-        if (!$data) return redirect()->back()->with('error', 'Tidak ada tahun ajaran aktif');
+        if (! $data) {
+            return redirect()->back()->with('error', 'Tidak ada tahun ajaran aktif');
+        }
+
         return view('schedules.preview-teacher', array_merge($data, ['teacher' => $teacher]));
     }
 
-    public function previewClassPdf(\App\Models\ClassRoom $classRoom)
+    public function previewClassPdf(ClassRoom $classRoom)
     {
         $data = $this->getPreviewData();
-        if (!$data) return redirect()->back()->with('error', 'Tidak ada tahun ajaran aktif');
+        if (! $data) {
+            return redirect()->back()->with('error', 'Tidak ada tahun ajaran aktif');
+        }
         $schedule = $data['schedules']->firstWhere('class_id', $classRoom->id);
-        if (!$schedule) return redirect()->back()->with('error', 'Jadwal kelas belum dibuat');
-        
+        if (! $schedule) {
+            return redirect()->back()->with('error', 'Jadwal kelas belum dibuat');
+        }
+
         $pdfData = array_merge($data, ['classRoom' => $classRoom, 'schedule' => $schedule]);
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('schedules.pdf-class', $pdfData)->setPaper('a4', 'landscape');
-        return $pdf->stream('Jadwal-Kelas-' . $classRoom->name . '.pdf');
+        $pdf = Pdf::loadView('schedules.pdf-class', $pdfData)->setPaper('a4', 'landscape');
+
+        return $pdf->stream('Jadwal-Kelas-'.$classRoom->name.'.pdf');
     }
 
-    public function previewTeacherPdf(\App\Models\Teacher $teacher)
+    public function previewTeacherPdf(Teacher $teacher)
     {
         $teacher->load('user');
         $data = $this->getPreviewData();
-        if (!$data) return redirect()->back()->with('error', 'Tidak ada tahun ajaran aktif');
-        
+        if (! $data) {
+            return redirect()->back()->with('error', 'Tidak ada tahun ajaran aktif');
+        }
+
         $pdfData = array_merge($data, ['teacher' => $teacher]);
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('schedules.pdf-teacher', $pdfData)->setPaper('a4', 'landscape');
-        return $pdf->stream('Jadwal-Guru-' . $teacher->user->name . '.pdf');
+        $pdf = Pdf::loadView('schedules.pdf-teacher', $pdfData)->setPaper('a4', 'landscape');
+
+        return $pdf->stream('Jadwal-Guru-'.$teacher->user->name.'.pdf');
     }
 }

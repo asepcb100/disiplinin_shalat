@@ -2,23 +2,24 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\AcademicPeriod;
 use App\Models\Extracurricular;
 use App\Models\ExtracurricularSession;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class ExtracurricularAttendanceDashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $activeAcademic = \App\Models\AcademicYear::where('is_active', true)->first();
+        $activePeriod = AcademicPeriod::current();
         $user = auth()->user();
         $isAdmin = $user->hasRole('admin');
-        
+
         // Cek apakah user memiliki role pembina_eskul atau pembina
         $isPembina = $user->hasRole('pembina_eskul') || $user->hasRole('pembina');
-        
-        if (!$isAdmin && !$isPembina) {
+
+        if (! $isAdmin && ! $isPembina) {
             abort(403, 'Akses ditolak. Anda bukan pembina ekstrakurikuler.');
         }
 
@@ -26,13 +27,13 @@ class ExtracurricularAttendanceDashboardController extends Controller
 
         $extracurricularsQuery = Extracurricular::with(['coach.user'])
             ->where('is_active', true);
-            
-        if ($activeAcademic) {
-            $extracurricularsQuery->where('academic_year_id', $activeAcademic->id);
+
+        if ($activePeriod) {
+            $extracurricularsQuery->where('academic_period_id', $activePeriod->id);
         }
 
         // Jika bukan admin dan merupakan guru/pembina, filter ekskul yang diampu saja
-        if (!$isAdmin && $teacher) {
+        if (! $isAdmin && $teacher) {
             $extracurricularsQuery->where('coach_teacher_id', $teacher->id);
         }
 
@@ -44,7 +45,7 @@ class ExtracurricularAttendanceDashboardController extends Controller
             ->whereDate('date', Carbon::today())
             ->orderBy('created_at', 'desc')
             ->get();
-            
+
         $pastSessions = ExtracurricularSession::with(['extracurricular', 'attendances'])
             ->whereIn('extracurricular_id', $ekskulIds)
             ->whereDate('date', '<', Carbon::today())
@@ -52,7 +53,10 @@ class ExtracurricularAttendanceDashboardController extends Controller
             ->limit(20)
             ->get();
 
-        return view('extracurriculars.attendances.index', compact('extracurriculars', 'todaySessions', 'pastSessions', 'isAdmin', 'teacher'));
+        return view('extracurriculars.attendances.index', compact('extracurriculars', 'todaySessions', 'pastSessions', 'isAdmin', 'teacher', 'activePeriod') + [
+            // Blade still reads $activeAcademic; converted in the view pass.
+            'activeAcademic' => $activePeriod?->academicYear,
+        ]);
     }
 
     public function storeSession(Request $request)

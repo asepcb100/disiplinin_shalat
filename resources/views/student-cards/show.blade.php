@@ -232,13 +232,20 @@
                         <div class="flex items-center justify-between py-2.5">
                             <span class="text-xs text-gray-400 font-semibold w-28 shrink-0">Diterbitkan</span>
                             <div class="text-right">
-                                <span class="text-xs font-bold text-gray-800">{{ $studentCard->issued_date->format('d M Y') }}</span>
-                                <span class="text-[10px] text-gray-400 font-medium ml-1">T.A. {{ $studentCard->academicYear->name }}</span>
+                                <span class="text-xs font-bold text-gray-800">{{ $studentCard->issued_date?->format('d M Y') ?? '-' }}</span>
+                                @php
+                                    $academicYearLabel = $studentCard->academicPeriod?->academicYear?->name
+                                        ?? $studentCard->academicYear?->name
+                                        ?? $studentCard->academicPeriod?->name;
+                                @endphp
+                                @if($academicYearLabel)
+                                    <span class="text-[10px] text-gray-400 font-medium ml-1">T.A. {{ $academicYearLabel }}</span>
+                                @endif
                             </div>
                         </div>
                         <div class="flex items-center justify-between py-2.5">
                             <span class="text-xs font-semibold text-red-400 w-28 shrink-0">Berlaku s/d</span>
-                            <span class="text-xs font-black text-red-500">{{ $studentCard->valid_until->format('d M Y') }}</span>
+                            <span class="text-xs font-black text-red-500">{{ $studentCard->valid_until?->format('d M Y') ?? '-' }}</span>
                         </div>
                     </div>
                 </div>
@@ -313,7 +320,7 @@
                                     </div>
                                     <div>
                                         <p class="text-xs font-black text-indigo-700">{{ $studentCard->replacementCard->card_number }}</p>
-                                        <p class="text-[10px] font-semibold text-indigo-400 mt-0.5">Diterbitkan: {{ $studentCard->replacementCard->issued_date->format('d M Y') }}</p>
+                                        <p class="text-[10px] font-semibold text-indigo-400 mt-0.5">Diterbitkan: {{ $studentCard->replacementCard->issued_date?->format('d M Y') ?? '-' }}</p>
                                     </div>
                                 </a>
                             </div>
