@@ -1,58 +1,183 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<div align="center">
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+# Disiplin.in v4
 
-## About Laravel
+**Platform Terpadu Presensi, Kedisiplinan, dan Operasional Sekolah**
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Sistem informasi sekolah modern untuk memantau kehadiran siswa & guru, menegakkan tata tertib, mengelola jadwal, serta menyajikan laporan real-time dalam satu aplikasi.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+[![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.5-777BB4?logo=php&logoColor=white)](https://www.php.net)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vitejs.dev)
+[![MySQL](https://img.shields.io/badge/MySQL-Database-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+</div>
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Tentang Proyek
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+**Disiplin.in** adalah aplikasi manajemen kedisiplinan dan presensi sekolah berbasis Laravel. Aplikasi ini dirancang untuk membantu sekolah memantau kehadiran, menangani pembinaan siswa, dan mengelola aktivitas akademik harian secara terintegrasi — dari gerbang sekolah hingga dashboard pimpinan.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+> Repository: [`asepcb100/disiplin_v4`](https://github.com/asepcb100/disiplin_v4)
 
-## Agentic Development
+## Fitur Utama
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### Presensi Multi-Metode
+- **Scan RFID Gate** — presensi masuk/pulang melalui kartu RFID di gerbang.
+- **Scan QR Code** — presensi cepat menggunakan QR dinamis berbasis kamera.
+- **Presensi GPS/Geofence** — validasi kehadiran siswa/guru berdasarkan lokasi.
+- **Presensi Manual** — input kehadiran oleh petugas/admin saat dibutuhkan.
+- **Aturan Presensi** — pengaturan jam masuk/pulang, keterlambatan, dan hari aktif.
+
+### Monitoring & Laporan
+- **Live Monitoring** — pantau arus kehadiran siswa secara real-time.
+- **Peta Presensi GPS** — visualisasi titik presensi pada peta.
+- **Rekap & Export** — laporan absensi (RFID/QR/GPS/manual), pelanggaran, sanksi, dan ekstrakurikuler ke Excel/PDF.
+- **Riwayat Aktivitas** — log aktivitas pengguna untuk audit internal.
+
+### Kedisiplinan & Pembinaan Siswa
+- **Pencatatan Pelanggaran** — kategori pelanggaran, poin, dan riwayat per siswa.
+- **Sistem Poin Disiplin** — perhitungan poin tersisa, tahap pembinaan, dan status risiko.
+- **Sanksi & Tindak Lanjut** — pengelolaan sanksi pembinaan siswa.
+- **Kunjungan Rumah (Home Visit)** — dokumentasi kunjungan BK/wali kelas ke orang tua.
+- **Reward & Apresiasi** — poin positif, kategori reward, dan leaderboard siswa.
+
+### Akademik & Operasional
+- **Master Data** — guru, siswa, kelas, mapel, tahun ajaran/periode, jam pelajaran, hari libur.
+- **Jadwal Pelajaran** — penyusunan jadwal per kelas/guru dengan deteksi konflik.
+- **Jurnal Mengajar** — pencatatan jurnal guru dan export PDF.
+- **Nilai Ujian** — pengelolaan UH/UTS/UAS/tugas/praktik oleh guru.
+- **Ekstrakurikuler** — data ekskul, pendaftaran anggota, sesi, dan presensi ekskul.
+- **Piket Guru** — jadwal piket dan pencatatan log piket harian.
+- **Beasiswa** — program dan penerima beasiswa siswa.
+- **E-Vote OSIS** — periode pemilihan, kandidat, voting, dan rekap hasil.
+- **Kartu Pelajar** — preview/cetak kartu siswa (termasuk batch).
+
+### Portal & Akses
+- **Portal Publik** — halaman informasi jadwal, absensi, pelanggaran, kunjungan, dan scan gate tanpa login.
+- **Panel Siswa** — jadwal, absensi, pelanggaran, sanksi, reward, beasiswa, kartu digital, dan GPS absen.
+- **Panel Guru/Wali Kelas/BK/Piket** — menu kerja sesuai peran.
+- **Manajemen Pengguna & Role** — kontrol akses berbasis peran.
+- **PWA Ready** — manifest dan service worker untuk pengalaman seperti aplikasi.
+
+## Peran Pengguna
+
+| Peran | Akses Utama |
+|---|---|
+| **Admin/Administrator** | Seluruh master data, pengaturan sistem, laporan, dan manajemen pengguna |
+| **Guru** | Jadwal, jurnal mengajar, presensi guru GPS, nilai ujian, reward siswa |
+| **Wali Kelas** | Monitoring kelas binaan, pelanggaran/sanksi siswa kelas |
+| **Guru Piket** | Jadwal piket, log piket, input absensi/pelanggaran sesuai kewenangan |
+| **BK** | Pelanggaran, sanksi, kunjungan rumah, pembinaan siswa |
+| **Siswa** | Portal siswa (jadwal, absensi, poin, reward, beasiswa, kartu digital) |
+| **Orang Tua** | Ringkasan data anak (kehadiran/pelanggaran/sanksi) |
+| **Pembina Ekstrakurikuler** | Pengelolaan anggota, sesi, dan presensi ekskul binaan |
+
+## Tech Stack
+
+- **Backend:** Laravel 13, PHP 8.3+
+- **Auth:** Laravel Breeze, Sanctum
+- **Frontend:** Blade, Alpine.js, Tailwind CSS, Vite
+- **Database:** MySQL
+- **Export/Utility:** DomPDF, Maatwebsite Excel, Simple QrCode, Intervention Image
+- **Testing:** PHPUnit 12
+- **Developer Tooling:** Laravel Boost, Pint, Pail
+
+## Instalasi Cepat
+
+### Prasyarat
+- PHP 8.3+ (disarankan 8.5)
+- Composer
+- Node.js & npm
+- MySQL
+
+### Langkah Setup
 
 ```bash
-composer require laravel/boost --dev
+git clone https://github.com/asepcb100/disiplin_v4.git
+cd disiplin_v4
 
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Atur koneksi database di `.env`:
 
-## Contributing
+```env
+APP_NAME="Disiplin.in"
+APP_URL=http://localhost:8000
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=disiplin_v4
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Lanjutkan migrasi dan build aset:
 
-## Code of Conduct
+```bash
+php artisan migrate
+npm install
+npm run build
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Jalankan aplikasi:
 
-## Security Vulnerabilities
+```bash
+php artisan serve
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Untuk pengembangan (server + queue + vite):
 
-## License
+```bash
+composer run dev
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Perintah Berguna
+
+```bash
+# Menjalankan test
+php artisan test --compact
+
+# Format kode PHP (Pint)
+vendor/bin/pint --dirty --format agent
+
+# Menampilkan daftar route
+php artisan route:list
+```
+
+## Struktur Modul (Ringkas)
+
+```text
+app/
+  Http/Controllers/   # Controller fitur (presensi, disiplin, akademik, laporan, portal)
+  Models/             # Model domain (siswa, guru, jadwal, absensi, poin, dll.)
+  Services/           # Logika bisnis (poin siswa, status hari, WhatsApp, dll.)
+resources/views/      # UI Blade (dashboard, portal publik, panel per peran)
+routes/web.php        # Definisi route aplikasi
+database/             # Migration, factory, seeder
+```
+
+## Catatan Deployment
+
+- Pastikan `APP_URL` sesuai domain produksi.
+- Jalankan `php artisan migrate --force` saat rilis.
+- Jalankan `npm run build` agar aset frontend terbaru termuat.
+- Konfigurasikan storage/link jika menggunakan upload file publik:
+
+```bash
+php artisan storage:link
+```
+
+## Kontribusi
+
+Kontribusi sangat terbuka. Silakan buat issue atau pull request dengan deskripsi perubahan yang jelas, sertakan langkah uji, dan pastikan test/formatting relevan lolos.
+
+## Lisensi
+
+Proyek ini dirilis di bawah lisensi [MIT](https://opensource.org/licenses/MIT).

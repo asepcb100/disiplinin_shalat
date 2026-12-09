@@ -28,8 +28,7 @@ class ParentAccessController extends Controller
     public function getSchoolInfo(): JsonResponse
     {
         $schoolProfile = SchoolProfile::first();
-        $activePeriod = AcademicPeriod::with('academicYear')->where('is_active', true)->first()
-            ?? AcademicPeriod::current();
+        $activePeriod = AcademicPeriod::with('academicYear')->current()->first();
 
         return response()->json([
             'success' => true,
@@ -37,10 +36,17 @@ class ParentAccessController extends Controller
                 'name' => $schoolProfile?->name ?? 'SMK NEGERI 1 CONTOH',
                 'address' => $schoolProfile?->address ? ($schoolProfile->address.($schoolProfile->city ? ', '.$schoolProfile->city : '')) : 'Jl. Pendidikan No. 1, Kota Prestasi',
                 'logo_url' => $schoolProfile?->logo_path ? asset($schoolProfile->logo_path) : null,
+                'background_url' => $schoolProfile?->image_background ? asset($schoolProfile->image_background) : asset('images/bg_sekolah.png'),
+                'npsn' => $schoolProfile?->npsn,
+                'accreditation_level' => $schoolProfile?->accreditation_level,
+                'phone' => $schoolProfile?->phone,
+                'email' => $schoolProfile?->email,
+                'website' => $schoolProfile?->website,
+                'principal_name' => $schoolProfile?->principal_name,
                 'active_period' => $activePeriod ? [
                     'name' => ($activePeriod->semester ? ucfirst($activePeriod->semester) : 'Ganjil').' '.($activePeriod->academicYear?->name ?? '2026/2027'),
                     'date_range' => ($activePeriod->start_date?->format('d M Y') ?? '01 Jul 2026').' – '.($activePeriod->end_date?->format('d M Y') ?? '31 Dec 2026'),
-                    'is_active' => (bool) $activePeriod->is_active,
+                    'is_active' => (bool) $activePeriod->is_current,
                 ] : null,
             ],
         ]);

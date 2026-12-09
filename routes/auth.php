@@ -21,12 +21,14 @@ Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+    Route::post('login', [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:10,1');
 
     Route::get('login/siswa', [StudentAuthenticatedSessionController::class, 'create'])
         ->name('login.student');
 
-    Route::post('login/siswa', [StudentAuthenticatedSessionController::class, 'store']);
+    Route::post('login/siswa', [StudentAuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:20,1');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');

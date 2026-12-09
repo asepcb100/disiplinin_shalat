@@ -145,10 +145,10 @@ Route::get('live-monitoring/maps', [LiveMonitoringController::class, 'maps'])->n
 Route::get('live-monitoring/maps/data', [LiveMonitoringController::class, 'mapsData'])->name('live-monitoring.maps-data');
 
 // Public GPS Attendance
-Route::prefix('/absen-gps')->name('gps-attendance.')->group(function () {
+Route::prefix('/absen-gps')->name('gps-attendance.')->middleware('throttle:120,1')->group(function () {
     Route::get('/', [GateScanController::class, 'gpsIndex'])->name('index');
-    Route::post('/validate', [GateScanController::class, 'validateGps'])->name('validate');
-    Route::post('/process', [GateScanController::class, 'processGps'])->name('process');
+    Route::post('/validate', [GateScanController::class, 'validateGps'])->name('validate')->middleware('throttle:60,1');
+    Route::post('/process', [GateScanController::class, 'processGps'])->name('process')->middleware('throttle:30,1');
 });
 
 Route::get('/dashboard', function () {

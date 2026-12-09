@@ -907,7 +907,7 @@
 
                     <a href="{{ route('student-rewards.leaderboard') }}" class="flex flex-col items-center gap-2 group">
                         <div class="w-14 h-14 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shadow-sm group-hover:scale-105 transition-transform">
-                            <span class="text-xl">ðŸ†</span>
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 4h9v5.5a4.5 4.5 0 11-9 0V4zM7.5 5H5a1 1 0 00-1 1v1.5a3.5 3.5 0 003.5 3.5M16.5 5H19a1 1 0 011 1v1.5a3.5 3.5 0 01-3.5 3.5M12 14v7M8 21h8"/></svg>
                         </div>
                         <span class="text-[10px] font-extrabold text-slate-600 text-center leading-tight">Leaderboard<br>Siswa</span>
                     </a>
@@ -1019,7 +1019,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 pb-3 border-b border-gray-100">
                     <div class="flex items-center gap-3">
                         <div class="w-9 h-9 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0 shadow-sm">
-                            <span class="text-lg">ðŸ†</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 4h9v5.5a4.5 4.5 0 11-9 0V4zM7.5 5H5a1 1 0 00-1 1v1.5a3.5 3.5 0 003.5 3.5M16.5 5H19a1 1 0 011 1v1.5a3.5 3.5 0 01-3.5 3.5M12 14v7M8 21h8"/></svg>
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
@@ -1163,8 +1163,9 @@
                                     TP {{ $activeYear?->year_label ?? '2026/2027' }}
                                 </span>
                             </div>
-                            <h1 class="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-snug">
-                                Halo, {{ $student?->full_name ?? $user->name }}! ðŸ‘‹
+                            <h1 class="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-snug flex items-center gap-2 flex-wrap">
+                                <span>Halo, {{ $student?->full_name ?? $user->name }}!</span>
+                                <svg class="w-6 h-6 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"/></svg>
                             </h1>
                             <div class="flex items-center gap-2 flex-wrap text-xs font-semibold text-gray-500 mt-1">
                                 <span class="font-mono text-gray-700">NIS: <strong class="text-gray-900">{{ $student?->nis ?? '-' }}</strong></span>
@@ -1180,11 +1181,11 @@
 
                     <div class="flex items-center gap-2.5 shrink-0 self-start md:self-auto flex-wrap">
                         <a href="{{ route('student.reward') }}" class="px-3.5 py-2.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 rounded-2xl text-xs font-black transition-all flex items-center gap-1.5 shadow-sm">
-                            <span>ðŸŒŸ</span>
+                            <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
                             <span>Reward (+{{ $stats['myRewardPoints'] ?? 0 }} Pts)</span>
                         </a>
                         <a href="{{ route('student.beasiswa') }}" class="px-3.5 py-2.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 rounded-2xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm">
-                            <span>ðŸŽ“</span>
+                            <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"/></svg>
                             <span>Beasiswa ({{ $stats['myScholarshipsCount'] ?? 0 }})</span>
                         </a>
                         <a href="{{ route('student.kartu-digital') }}" class="px-3.5 py-2.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 rounded-2xl text-xs font-bold transition-all flex items-center gap-1.5">
@@ -1298,7 +1299,7 @@
 
                     <a href="{{ route('student-rewards.leaderboard') }}" class="flex flex-col items-center gap-2 group">
                         <div class="w-14 h-14 rounded-full bg-yellow-50 border border-yellow-200 flex items-center justify-center text-yellow-600 shadow-sm group-hover:scale-105 transition-transform">
-                            <span class="text-xl">ðŸ†</span>
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 4h9v5.5a4.5 4.5 0 11-9 0V4zM7.5 5H5a1 1 0 00-1 1v1.5a3.5 3.5 0 003.5 3.5M16.5 5H19a1 1 0 011 1v1.5a3.5 3.5 0 01-3.5 3.5M12 14v7M8 21h8"/></svg>
                         </div>
                         <span class="text-[10px] font-extrabold text-slate-600 text-center leading-tight">Leaderboard<br>Siswa</span>
                     </a>
@@ -1444,7 +1445,7 @@
                         <div class="flex items-center gap-2 flex-wrap pt-1">
                             <span class="text-xs font-bold text-gray-500">Peringkat Sekolah:</span>
                             <a href="{{ route('student-rewards.leaderboard') }}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors">
-                                <span>ðŸ†</span>
+                                <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 4h9v5.5a4.5 4.5 0 11-9 0V4zM7.5 5H5a1 1 0 00-1 1v1.5a3.5 3.5 0 003.5 3.5M16.5 5H19a1 1 0 011 1v1.5a3.5 3.5 0 01-3.5 3.5M12 14v7M8 21h8"/></svg>
                                 <span>Peringkat #{{ $stats['myRank'] ?? 1 }} dari {{ $stats['totalStudentsInLeaderboard'] ?? 0 }} Siswa</span>
                             </a>
                             <span class="text-xs font-bold text-gray-500 ml-2">Tahapan:</span>
@@ -1495,7 +1496,7 @@
                     </div>
                     <div>
                         <a href="{{ route('student-rewards.leaderboard') }}" class="text-amber-700 hover:text-amber-800 font-black text-[11px] inline-flex items-center gap-1">
-                            <span>ðŸ† Cek Posisi di Leaderboard Siswa</span>
+                            <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 4h9v5.5a4.5 4.5 0 11-9 0V4zM7.5 5H5a1 1 0 00-1 1v1.5a3.5 3.5 0 003.5 3.5M16.5 5H19a1 1 0 011 1v1.5a3.5 3.5 0 01-3.5 3.5M12 14v7M8 21h8"/></svg><span>Cek Posisi di Leaderboard Siswa</span>
                             <span>&rarr;</span>
                         </a>
                     </div>
@@ -1507,7 +1508,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-gray-100">
                     <div class="flex items-center gap-3">
                         <div class="w-9 h-9 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shrink-0 shadow-sm">
-                            <span class="text-lg">ðŸŽ“</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"/></svg>
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
@@ -1686,7 +1687,7 @@
                                         <tr>
                                             <td colspan="3" class="py-6 text-center text-xs font-bold text-gray-400">
                                                 <div class="flex flex-col items-center justify-center">
-                                                    <span class="text-xl mb-1">ðŸŒŸ</span>
+                                                    <svg class="w-6 h-6 text-amber-500 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
                                                     <span>Belum Ada Reward</span>
                                                     <p class="text-[10px] text-gray-400 font-medium mt-0.5">Tingkatkan prestasi & kebaikan!</p>
                                                 </div>
@@ -1757,7 +1758,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 pb-3 border-b border-gray-100">
                     <div class="flex items-center gap-3">
                         <div class="w-9 h-9 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0 shadow-sm">
-                            <span class="text-lg">ðŸ†</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 4h9v5.5a4.5 4.5 0 11-9 0V4zM7.5 5H5a1 1 0 00-1 1v1.5a3.5 3.5 0 003.5 3.5M16.5 5H19a1 1 0 011 1v1.5a3.5 3.5 0 01-3.5 3.5M12 14v7M8 21h8"/></svg>
                         </div>
                         <div>
                             <div class="flex items-center gap-2">

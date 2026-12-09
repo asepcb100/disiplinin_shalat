@@ -423,7 +423,7 @@ class GateScanController extends Controller
             'longitude' => 'required|numeric',
         ]);
 
-        $uid = trim($request->uid);
+        $uid = trim((string) $request->uid);
         $userLat = (float) $request->latitude;
         $userLng = (float) $request->longitude;
 
@@ -431,8 +431,12 @@ class GateScanController extends Controller
         $today = $now->format('Y-m-d');
         $time = $now->format('H:i:s');
 
-        // Find Student
-        $student = Student::with(['classRoom'])->where('nis', $uid)->orWhere('nisn', $uid)->first();
+        $student = Student::query()
+            ->select(['id', 'class_id', 'nis', 'nisn', 'full_name', 'photo_path'])
+            ->with(['classRoom:id,name,shift'])
+            ->where('nis', $uid)
+            ->orWhere('nisn', $uid)
+            ->first();
 
         if (! $student) {
             return response()->json([
@@ -442,13 +446,15 @@ class GateScanController extends Controller
             ], 404);
         }
 
-        // Validate Location (Distance Check)
-        $locations = AttendanceLocation::where('is_active', true)->get();
+        $locations = AttendanceLocation::query()
+            ->select(['id', 'name', 'latitude', 'longitude', 'radius_meters'])
+            ->where('is_active', true)
+            ->get();
         $validLocation = null;
         $closestDistance = INF;
 
         foreach ($locations as $loc) {
-            $dist = $this->calculateDistance($userLat, $userLng, $loc->latitude, $loc->longitude);
+            $dist = $this->calculateDistance($userLat, $userLng, (float) $loc->latitude, (float) $loc->longitude);
             if ($dist < $closestDistance) {
                 $closestDistance = $dist;
             }
@@ -468,19 +474,19 @@ class GateScanController extends Controller
             ], 403);
         }
 
-        $attendance = Attendance::where('student_id', $student->id)
-            ->where('date', $today)
-            ->first();
-
         $shift = $student->classRoom->shift ?? 'full';
         $rule = AttendanceRule::getTodayRule($shift);
 
         $checkinStart = $rule ? $rule->checkin_start_time : '05:30:00';
         $lateThreshold = $rule ? $rule->late_threshold_time : '07:15:00';
         $lateTolerance = $rule ? $rule->late_tolerance_minutes : 0;
-
         $checkoutStart = $rule ? $rule->checkout_start_time : '14:00:00';
         $checkoutEnd = $rule ? $rule->checkout_end_time : '18:00:00';
+
+        $attendance = Attendance::query()
+            ->where('student_id', $student->id)
+            ->whereDate('date', $today)
+            ->first();
 
         if (! $attendance) {
             if ($time < $checkinStart) {
@@ -507,35 +513,68 @@ class GateScanController extends Controller
                 if ($statusDb === 'terlambat') {
                     $statusJson = 'late';
                 }
-            } else {
-                if ($time > $lateThreshold) {
-                    $lateTime = Carbon::parse($lateThreshold);
-                    $currentTime = Carbon::parse($time);
-                    if ($lateTime->diffInMinutes($currentTime, false) > $lateTolerance) {
-                        $statusDb = 'terlambat';
-                        $statusJson = 'late';
-                    }
+            } elseif ($time > $lateThreshold) {
+                $lateTime = Carbon::parse($lateThreshold);
+                $currentTime = Carbon::parse($time);
+                if ($lateTime->diffInMinutes($currentTime, false) > $lateTolerance) {
+                    $statusDb = 'terlambat';
+                    $statusJson = 'late';
                 }
             }
 
             $activePeriod = AcademicPeriod::current();
+            $attendance = Attendance::firstOrCreate(
+                [
+                    'student_id' => $student->id,
+                    'date' => $today,
+                    'time_slot_id' => null,
+                ],
+                [
+                    'class_id' => $student->class_id,
+                    'academic_period_id' => $activePeriod?->id,
+                    'status' => $statusDb,
+                    'notes' => 'Presensi GPS di '.$validLocation->name,
+                    'check_in_time' => $time,
+                    'source' => 'gps',
+                    'check_in_latitude' => $userLat,
+                    'check_in_longitude' => $userLng,
+                    'location_id' => $validLocation->id,
+                    'recorded_by' => User::query()->value('id'),
+                ]
+            );
 
-            $attendance = Attendance::create([
-                'student_id' => $student->id,
-                'class_id' => $student->class_id,
-                'academic_period_id' => $activePeriod?->id,
-                'date' => $today,
-                'status' => $statusDb,
-                'notes' => 'Presensi GPS di '.$validLocation->name,
-                'check_in_time' => $time,
-                'source' => 'gps',
-                'latitude' => $userLat,
-                'longitude' => $userLng,
-            ]);
+            if (! $attendance->wasRecentlyCreated) {
+                if (! $attendance->check_in_time) {
+                    $manualStatusLabel = match ($attendance->status) {
+                        'sakit' => 'Sakit',
+                        'izin' => 'Izin',
+                        'alpa' => 'Alpa',
+                        'terlambat' => 'Terlambat',
+                        default => 'Hadir',
+                    };
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Siswa sudah dicatat manual oleh petugas hari ini (status: '.$manualStatusLabel.').',
+                        'student_name' => $student->full_name,
+                        'status' => 'warning',
+                    ], 400);
+                }
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Check In sudah tercatat sebelumnya.',
+                    'student_name' => $student->full_name,
+                    'class_name' => $student->classRoom?->name ?? '-',
+                    'photo' => $student->photo_path ? asset('storage/'.$student->photo_path) : null,
+                    'type' => 'in',
+                    'status' => $attendance->status === 'terlambat' ? 'late' : 'present',
+                    'time' => Carbon::parse($attendance->check_in_time)->format('H:i'),
+                ]);
+            }
 
             SendAttendanceWhatsAppNotification::dispatch($attendance, 'in');
 
-            // Auto-create violation jika terlambat
             if ($statusDb === 'terlambat') {
                 $minutesLate = (int) Carbon::parse($lateThreshold)->diffInMinutes(Carbon::parse($time));
                 app(LateViolationService::class)->handleLateAttendance($student, $minutesLate, 'GPS');
@@ -551,49 +590,79 @@ class GateScanController extends Controller
                 'status' => $statusJson,
                 'time' => Carbon::parse($time)->format('H:i'),
             ]);
-        } else {
-            if ($attendance->check_out_time) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Siswa sudah check out hari ini.',
-                    'student_name' => $student->full_name,
-                    'status' => 'warning',
-                ], 400);
-            }
-            if ($time < $checkoutStart) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Belum waktunya pulang.',
-                    'student_name' => $student->full_name,
-                    'status' => 'warning',
-                ], 400);
-            }
-            if ($time > $checkoutEnd) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Waktu absen pulang sudah berakhir.',
-                    'student_name' => $student->full_name,
-                    'status' => 'error',
-                ], 400);
-            }
+        }
 
-            $attendance->update([
-                'check_out_time' => $time,
-            ]);
-
-            SendAttendanceWhatsAppNotification::dispatch($attendance, 'out');
+        if (! $attendance->check_in_time) {
+            $manualStatusLabel = match ($attendance->status) {
+                'sakit' => 'Sakit',
+                'izin' => 'Izin',
+                'alpa' => 'Alpa',
+                'terlambat' => 'Terlambat',
+                default => 'Hadir',
+            };
 
             return response()->json([
+                'success' => false,
+                'message' => 'Siswa sudah dicatat manual oleh petugas hari ini (status: '.$manualStatusLabel.').',
+                'student_name' => $student->full_name,
+                'status' => 'warning',
+            ], 400);
+        }
+
+        if ($attendance->check_out_time) {
+            return response()->json([
                 'success' => true,
-                'message' => 'Berhasil Check Out GPS.',
+                'message' => 'Check Out sudah tercatat sebelumnya.',
                 'student_name' => $student->full_name,
                 'class_name' => $student->classRoom?->name ?? '-',
                 'photo' => $student->photo_path ? asset('storage/'.$student->photo_path) : null,
                 'type' => 'out',
                 'status' => 'success',
-                'time' => Carbon::parse($time)->format('H:i'),
+                'time' => Carbon::parse($attendance->check_out_time)->format('H:i'),
             ]);
         }
+        if ($time < $checkoutStart) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Belum waktunya pulang.',
+                'student_name' => $student->full_name,
+                'status' => 'warning',
+            ], 400);
+        }
+        if ($time > $checkoutEnd) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Waktu absen pulang sudah berakhir.',
+                'student_name' => $student->full_name,
+                'status' => 'error',
+            ], 400);
+        }
+
+        $updated = Attendance::query()
+            ->whereKey($attendance->id)
+            ->whereNull('check_out_time')
+            ->update([
+                'check_out_time' => $time,
+                'check_out_latitude' => $userLat,
+                'check_out_longitude' => $userLng,
+            ]);
+
+        $attendance->refresh();
+
+        if ($updated === 1) {
+            SendAttendanceWhatsAppNotification::dispatch($attendance, 'out');
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $updated === 1 ? 'Berhasil Check Out GPS.' : 'Check Out sudah tercatat sebelumnya.',
+            'student_name' => $student->full_name,
+            'class_name' => $student->classRoom?->name ?? '-',
+            'photo' => $student->photo_path ? asset('storage/'.$student->photo_path) : null,
+            'type' => 'out',
+            'status' => 'success',
+            'time' => Carbon::parse($attendance->check_out_time)->format('H:i'),
+        ]);
     }
 
     private function calculateDistance($lat1, $lon1, $lat2, $lon2)

@@ -117,8 +117,8 @@ class StudentGpsController extends Controller
             ], 422);
         }
 
-        // Validate still in radius of the reported location.
-        $location = AttendanceLocation::findOrFail($request->location_id);
+        // Validate still in radius of the reported active location.
+        $location = AttendanceLocation::where('is_active', true)->findOrFail($request->location_id);
         $distance = $this->calculateDistance(
             $userLat, $userLng,
             (float) $location->latitude,

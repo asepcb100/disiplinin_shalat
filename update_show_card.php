@@ -57,7 +57,6 @@ $cardContent = preg_replace(
 // Remove the download button from the card view since it's already in the header
 $cardContent = preg_replace('/<a href="\{\{ route\(\'students\.print-card\'.*?<\/a>/s', '', $cardContent);
 
-
 $newContent = <<<BLADE
 <x-app-layout>
     <div class="p-5 pt-4">
@@ -237,4 +236,4 @@ $newContent = <<<BLADE
 BLADE;
 
 file_put_contents($targetFile, $newContent);
-echo "Berhasil update!";
+echo 'Berhasil update!';
